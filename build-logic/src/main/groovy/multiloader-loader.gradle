@@ -162,34 +162,41 @@ def boundaryFile = rootProject.file('tools/release/boundaries.json')
 def boundaries = new groovy.json.JsonSlurper().parse(boundaryFile)
 def removed = ((release ? boundaries.development : []) + (slim ? boundaries.reference : []))
         .collect { java.util.regex.Pattern.compile(it) }
+def releaseTools = rootProject.layout.projectDirectory.dir('tools')
+def releaseCheck = releaseTools.file('check-release.mjs').asFile
+def manifestScript = releaseTools.file('release/manifest.mjs').asFile
+def apiSnapshot = rootProject.file('api/' + project.name + '.txt')
+def generatedManifest = layout.buildDirectory.file('nested-manifest/META-INF/oriel/manifest.json')
+def rebaseCore = providers.gradleProperty('rebaseCoreUnreleased')
+def releaseProviders = providers
+def releaseAnt = ant
 tasks.named('jar', Jar) {
     inputs.file(boundaryFile)
-    inputs.file(rootProject.file('tools/check-release.mjs'))
-    inputs.file(rootProject.file('tools/release/core-hash.properties'))
-    inputs.file(rootProject.file('tools/release/manifest.mjs'))
-    inputs.file(rootProject.file('api/' + project.name + '.txt'))
+    inputs.file(releaseCheck)
+    inputs.file(releaseTools.file('release/core-hash.properties'))
+    inputs.file(manifestScript)
+    inputs.file(apiSnapshot)
     manifest.attributes('Oriel-Variant': slim ? 'slim' : 'full', 'Oriel-Development-Tools': release ? 'excluded' : 'included')
     inputs.property('oriel_slim', slim)
     inputs.property('oriel_release', release)
     exclude { details -> removed.any { it.matcher(details.path).find() } }
     // Existing release pins are immutable; an unrecorded new minor is allowed during development.
     doLast {
-        def generated = layout.buildDirectory.file('nested-manifest/META-INF/oriel/manifest.json').get().asFile
-        providers.exec {
-            commandLine('node', rootProject.file('tools/release/manifest.mjs').absolutePath,
-                    archiveFile.get().asFile.absolutePath, rootProject.file('api/' + project.name + '.txt').absolutePath,
+        def archive = archiveFile.get().asFile
+        def generated = generatedManifest.get().asFile
+        releaseProviders.exec {
+            commandLine('node', manifestScript.absolutePath, archive.absolutePath, apiSnapshot.absolutePath,
                     generated.absolutePath)
         }.result.get().assertNormalExitValue()
-        ant.zip(destfile: archiveFile.get().asFile, update: true) {
+        releaseAnt.zip(destfile: archive, update: true) {
             zipfileset(file: generated, fullpath: 'META-INF/oriel/manifest.json')
         }
-        def execution = providers.exec {
+        def execution = releaseProviders.exec {
             ignoreExitValue = true
-            def auditArgs = ['node', rootProject.file('tools/check-release.mjs').absolutePath,
-                    archiveFile.get().asFile.absolutePath]
-            if (project.hasProperty('rebaseCoreUnreleased')) {
-                auditArgs.add('--rebase-core-unreleased=' + project.property('rebaseCoreUnreleased'))
-                auditArgs.add('--check-only') // Build candidates; only the final twelve-JAR command may rewrite pins.
+            def auditArgs = ['node', releaseCheck.absolutePath, archive.absolutePath]
+            if (rebaseCore.isPresent()) {
+                auditArgs.add('--rebase-core-unreleased=' + rebaseCore.get())
+                auditArgs.add('--check-only') // Only the final paired release audit may rewrite pins.
             } else auditArgs.add('--allow-unrecorded')
             commandLine(auditArgs)
         }

@@ -19,7 +19,11 @@ test('template jars switch external/embedded/external and keep jijAcceptance iso
     } else assert.equal(result.status, 0);
   };
   gradle(root, ['templateCompile', '-Poriel_slim']);
-  const version = properties(fs.readFileSync(path.join(root, 'gradle.properties'), 'utf8')).version;
+  const { version, oriel_full_patch: fullPatch } = properties(fs.readFileSync(path.join(root, 'gradle.properties'), 'utf8'));
+  const [major, minor] = version.split('.').map(Number);
+  const upper = `${major}.${minor + 1}.0`;
+  const full = `${major}.${minor}.${fullPatch}`;
+  const neoRange = `[${version},${upper})`;
   for (const loader of ['fabric', 'neoforge']) {
     const dir = path.join(root, 'template', loader);
     const props = properties(fs.readFileSync(path.join(dir, 'gradle.properties'), 'utf8'));
@@ -27,7 +31,6 @@ test('template jars switch external/embedded/external and keep jijAcceptance iso
     // A higher version left in a downstream mirror must not silently replace the preferred slim jar.
     const repository = fs.mkdtempSync(path.join(process.env.ORIEL_TEST_TMP, 'template-maven-'));
     const artifact = `oriel-${loader}-${props.minecraft_version}`;
-    const full = version.replace(/0$/, '1');
     for (const candidate of [version, full]) {
       const destination = path.join(repository, 'dev/oriel', artifact, candidate);
       fs.mkdirSync(destination, { recursive: true });
@@ -47,14 +50,16 @@ test('template jars switch external/embedded/external and keep jijAcceptance iso
       let nested;
       if (loader === 'fabric') {
         const metadata = JSON.parse(jar.entries.get('fabric.mod.json'));
-        assert.equal(metadata.depends.oriel, '>=0.12.0 <0.13.0');
+        assert.equal(metadata.depends.oriel, `>=${version} <${upper}`);
         nested = (metadata.jars ?? []).map(j => j.file);
       } else {
-        assert.match(jar.entries.get('META-INF/neoforge.mods.toml').toString(), /versionRange\s*=\s*"\[0\.12\.0,0\.13\.0\)"/);
+        const toml = jar.entries.get('META-INF/neoforge.mods.toml').toString();
+        const declaredRange = toml.match(/modId\s*=\s*"oriel"\s+type\s*=\s*"required"\s+versionRange\s*=\s*"([^"]+)"/);
+        assert.equal(declaredRange?.[1], neoRange);
         const metadata = jar.entries.get('META-INF/jarjar/metadata.json');
         const deps = metadata ? JSON.parse(metadata).jars : [];
         for (const dep of deps) {
-          assert.equal(dep.version.range, '[0.12.0,0.13.0)');
+          assert.equal(dep.version.range, neoRange);
           assert.equal(dep.version.artifactVersion, version);
         }
         nested = deps.map(j => j.path);
