@@ -22,6 +22,15 @@ jobs:
         run: |
           echo "ORIEL_RUN_DIR=$RUNNER_TEMP/oriel-runs" >> "$GITHUB_ENV"
           echo "ORIEL_TEST_TMP=$RUNNER_TEMP" >> "$GITHUB_ENV"
+          # Fabric's headless GameTest runner reads these before initializing its test world.
+          for version in 26.1 26.2 26.3 26.4; do
+            game_test_dir="$RUNNER_TEMP/oriel-runs/fabric-$version/gameTest"
+            mkdir -p "$game_test_dir"
+            touch "$game_test_dir/server.properties"
+            if [[ ! -f "$game_test_dir/eula.txt" ]]; then
+              echo 'eula=false' > "$game_test_dir/eula.txt"
+            fi
+          done
 
       - name: Install pinned Minecraft 26.3 preview assets
         shell: bash
