@@ -8,12 +8,14 @@ import org.junit.jupiter.api.DynamicTest;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestFactory;
 
+import java.awt.Rectangle;
 import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.net.URISyntaxException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
 import java.util.stream.Stream;
@@ -39,7 +41,13 @@ class PreviewSnapshotTest {
         try (MinecraftAssets assets = MinecraftAssets.open(List.of(), JAR)) {
             MinecraftFont font = new MinecraftFont(assets);
             Scene scene = new CanvasTest(new PreviewHost(assets, font));
-            Snapshots.assertMatches("canvas-test", render(scene, assets, font));
+            BufferedImage actual = render(scene, assets, font);
+            // CanvasTest's Japanese fallback sample uses Java2D's Dialog font, which varies by installed fonts.
+            // The label, Minecraft bitmap glyphs, and the rest of the sheet still use the pixel comparison.
+            Rectangle fallback = new Rectangle(52 * SCALE, 154 * SCALE, 44 * SCALE, 13 * SCALE);
+            int[] sample = actual.getRGB(fallback.x, fallback.y, fallback.width, fallback.height, null, 0, fallback.width);
+            assertTrue(Arrays.stream(sample).anyMatch(pixel -> pixel == 0xFFFFFFFF), "system fallback sample draws glyphs");
+            Snapshots.assertMatches("canvas-test", actual, fallback);
         }
     }
 

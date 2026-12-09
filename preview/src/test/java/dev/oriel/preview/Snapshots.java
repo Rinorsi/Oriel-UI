@@ -1,6 +1,7 @@
 package dev.oriel.preview;
 
 import javax.imageio.ImageIO;
+import java.awt.Rectangle;
 import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -21,6 +22,10 @@ public final class Snapshots {
     private Snapshots() {}
 
     public static void assertMatches(String name, BufferedImage actual) {
+        assertMatches(name, actual, null);
+    }
+
+    static void assertMatches(String name, BufferedImage actual, Rectangle systemFontSample) {
         String capture = System.getProperty("oriel.snapshotCapture");
         if (capture != null) write(actual, Path.of(capture).resolve(name + ".png"));
         Path golden = Path.of(System.getProperty("oriel.goldens", "src/test/snapshots"), name + ".png");
@@ -43,7 +48,8 @@ public final class Snapshots {
         for (int y = 0; y < actual.getHeight(); y++) {
             for (int x = 0; x < actual.getWidth(); x++) {
                 int e = expected.getRGB(x, y), a = actual.getRGB(x, y);
-                boolean same = maxChannelDifference(e, a) <= TOLERANCE;
+                boolean same = maxChannelDifference(e, a) <= TOLERANCE
+                        || systemFontSample != null && systemFontSample.contains(x, y);
                 if (!same) mismatches++;
                 diff.setRGB(x, y, same ? 0x40000000 | e & 0xFFFFFF : 0xFFFF0000);
             }

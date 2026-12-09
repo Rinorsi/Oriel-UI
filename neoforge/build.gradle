@@ -23,6 +23,7 @@ neoForge {
         gameTestServer {
             type = 'gameTestServer'
             systemProperty('oriel.componentCodecFixtures', 'true')
+            if (System.getenv('CI') == 'true') systemProperty('terminal.jline', 'false')
             gameDirectory = this.mkdir(orielRunDir('gametest'))
         }
         server {

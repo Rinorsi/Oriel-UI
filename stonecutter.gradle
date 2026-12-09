@@ -45,14 +45,25 @@ tasks.register('templateCompile') {
     group = 'verification'
     description = 'Build both downstream template mods against the current Oriel checkout.'
 }
+def templateRepository = layout.buildDirectory.dir('template-maven')
+def templateEmbedded = providers.gradleProperty('oriel_template_embedded').getOrElse('false')
+def templateJavaHome = providers.systemProperty('java.home').get()
+def templateJava = new File(templateJavaHome, System.getProperty('os.name').startsWith('Windows') ? 'bin/java.exe' : 'bin/java')
+def buildOptions = gradle.startParameter
+def templateGradleArgs = ['--no-daemon', '--console=plain', '--warning-mode=' + buildOptions.warningMode.name().toLowerCase(Locale.ROOT)]
+if (buildOptions.offline) templateGradleArgs.add('--offline')
+buildOptions.initScripts.each { templateGradleArgs.addAll(['--init-script', it.absolutePath]) }
+buildOptions.systemPropertiesArgs.each { key, value -> templateGradleArgs.add("-D${key}=${value}") }
 ['fabric', 'neoforge'].each { loader ->
-    def gate = tasks.register("compileTemplate" + loader.capitalize(), GradleBuild) {
-        dir = file("template/" + loader)
-        tasks = ['jar']
-        startParameter.offline = gradle.startParameter.offline
-        startParameter.projectProperties = ['orielRepository': layout.buildDirectory.dir('template-maven').get().asFile.absolutePath,
-                'oriel_version': distributionVersion,
-                'orielEmbedded': providers.gradleProperty('oriel_template_embedded').getOrElse('false')]
+    // A separate Gradle invocation configures each loader plugin before task execution starts.
+    def gate = tasks.register("compileTemplate" + loader.capitalize(), Exec) {
+        def templateDir = rootProject.file("template/" + loader)
+        workingDir = templateDir
+        environment('JAVA_HOME', templateJavaHome)
+        def wrapper = [templateJava.absolutePath, '--enable-native-access=ALL-UNNAMED', '-cp', new File(templateDir, 'gradle/wrapper/gradle-wrapper.jar').absolutePath,
+                'org.gradle.wrapper.GradleWrapperMain']
+        commandLine(wrapper + templateGradleArgs + ['jar', '-PorielRepository=' + templateRepository.get().asFile.absolutePath,
+                '-Poriel_version=' + distributionVersion, '-PorielEmbedded=' + templateEmbedded])
         dependsOn(":" + loader + ':26.4:publishAllPublicationsToTemplateLocalRepository',
                 ':engine:publishAllPublicationsToTemplateLocalRepository', ':mc-extension:publishAllPublicationsToTemplateLocalRepository',
                 ':script-rhino:publishAllPublicationsToTemplateLocalRepository', ':rhino:publishAllPublicationsToTemplateLocalRepository')
