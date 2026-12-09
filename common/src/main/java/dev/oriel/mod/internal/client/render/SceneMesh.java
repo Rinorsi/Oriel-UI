@@ -18,6 +18,11 @@ import net.minecraft.client.renderer.chunk.ChunkSectionLayer;
 import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.client.renderer.texture.OverlayTexture;
+//? if >=26.4 {
+/*import net.minecraft.client.model.geom.builders.UVPair;
+import net.minecraft.client.resources.model.geometry.BakedQuad;
+import net.minecraft.util.ARGB;
+*///?}
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.world.level.block.ChestBlock;
@@ -74,32 +79,19 @@ public final class SceneMesh {
             pose.last().pose().translation(x, y, z);
             mesh.layer(quad.materialInfo().layer()).putBakedQuad(pose.last(), quad, instance);
         };
-        var fluidQuad = new com.mojang.blaze3d.vertex.QuadInstance();
-        FluidRenderer.Output fluidOutput = (layer, x, y, z, quad, tint, brightness, light) -> {
-            pose.last().pose().translation(x, y, z);
-            fluidQuad.setColor(tint);
-            fluidQuad.setBrightness((short) brightness);
-            fluidQuad.setLightCoords(light);
-            mesh.layer(layer).putBakedQuad(pose.last(), quad, fluidQuad);
-        };
         *///?}
         for (Map.Entry<BlockPos, BlockState> e : blocks.entrySet()) {
             BlockPos pos = e.getKey();
             BlockState state = e.getValue();
-            try {
-                FluidState fluid = state.getFluidState();
-                if (!fluid.isEmpty()) {
-                    //? if <26.4 {
-                    // The fluid renderer writes positions within the chunk section: move them back.
-                    mesh.opaque.fluidAt(pos);
-                    mesh.translucent.fluidAt(pos);
-                    fluidRenderer.tesselate(level, pos, mesh::layer, state, fluid);
-                    mesh.opaque.fluidAt(null);
-                    mesh.translucent.fluidAt(null);
-                    //?} else {
-                    /*fluidRenderer.tesselate(level, pos, fluidOutput, state, fluid);
-                    *///?}
+            FluidState fluid = state.getFluidState();
+            if (!fluid.isEmpty()) {
+                try {
+                    mesh.tessellateFluid(fluidRenderer, level, pos, state, fluid);
+                } catch (RuntimeException ex) {
+                    Constants.LOG.warn("Oriel: cannot draw the fluid of {} in a scene: {}", state, ex.toString());
                 }
+            }
+            try {
                 if (state.getRenderShape() == RenderShape.MODEL) {
                     blockRenderer.tesselateBlock(quads, pos.getX(), pos.getY(), pos.getZ(), level, pos, state,
                             mc.getModelManager().getBlockStateModelSet().get(state), state.getSeed(pos));
@@ -112,6 +104,25 @@ public final class SceneMesh {
             }
         }
         return mesh;
+    }
+
+    private void tessellateFluid(FluidRenderer renderer, SceneLevel level, BlockPos pos, BlockState state, FluidState fluid) {
+        //? if <26.4 {
+        opaque.fluidAt(pos);
+        translucent.fluidAt(pos);
+        try {
+            renderer.tesselate(level, pos, this::layer, state, fluid);
+        } finally {
+            opaque.fluidAt(null);
+            translucent.fluidAt(null);
+        }
+        //?} else {
+        /*// The output's origin is section-local, including for negative coordinates.
+        int sectionX = pos.getX() & ~15, sectionY = pos.getY() & ~15, sectionZ = pos.getZ() & ~15;
+        renderer.tesselate(level, pos, (layer, x, y, z, quad, tint, brightness, light) ->
+                this.layer(layer).addFluidQuad(sectionX + x, sectionY + y, sectionZ + z, quad, tint, brightness, light),
+                state, fluid);
+        *///?}
     }
 
     /**
@@ -197,6 +208,20 @@ public final class SceneMesh {
         int[] colors = new int[256];
         int count;
         private @Nullable BlockPos fluid;
+
+        //? if >=26.4 {
+        /*// FluidRenderer supplies material-less quads and both face windings itself.
+        void addFluidQuad(float x, float y, float z, BakedQuad quad, int tint, int brightness, int light) {
+            var normal = quad.direction().getUnitVec3f();
+            int color = ARGB.scaleRGB(tint, brightness);
+            for (int i = 0; i < 4; i++) {
+                var p = quad.position(i);
+                long uv = quad.packedUV(i);
+                addVertex(x + p.x(), y + p.y(), z + p.z(), color, UVPair.unpackU(uv), UVPair.unpackV(uv),
+                        OverlayTexture.NO_OVERLAY, light, normal.x(), normal.y(), normal.z());
+            }
+        }
+        *///?}
 
         /** Fluid vertices come within the chunk section of {@code pos}; null for block vertices. */
         void fluidAt(@Nullable BlockPos pos) {

@@ -53,6 +53,17 @@ import java.util.List;
  * </ul>
  */
 public final class McCanvas implements Canvas {
+    //? if >=26.4 {
+    /*@FunctionalInterface
+    public interface InteractiveSlots extends SlotSink {
+        @Override
+        default void place(int index, int x, int y) {
+            place(index, x, y, true);
+        }
+
+        void place(int index, int x, int y, boolean interactive);
+    }
+    *///?}
 
     private final Minecraft mc;
     /** Where primitives go: the frame's GUI, or the layer of the innermost open group. */
@@ -487,12 +498,24 @@ public final class McCanvas implements Canvas {
      * Reports where container slot {@code index} is painted: its 16×16 item area centred in the local box, on screen.
      * A slot that is under half opacity (items can't fade) or not wholly inside the clip is not placed.
      */
+    //? if <26.4 {
     public void placeSlot(int index, float x, float y, float width, float height) {
+    //?} else {
+    /*public void placeSlot(int index, float x, float y, float width, float height, boolean interactive) {
+    *///?}
         if (slots == null || clippedAway() || alpha < 0.5f) return;
         float cx = x + width / 2, cy = y + height / 2;
         int sx = Math.round(m.m00() * cx + m.m10() * cy + m.m20() - 8), sy = Math.round(m.m01() * cx + m.m11() * cy + m.m21() - 8);
         boolean clipped = clips.depth() > 0; // the screen edge alone does not hide a slot
         if (clipped && (sx < clips.left() || sy < clips.top() || sx + 16 > clips.right() || sy + 16 > clips.bottom())) return;
+        //? if >=26.4 {
+        /*if (slots instanceof InteractiveSlots nativeSlots) {
+            var window = mc.getWindow();
+            if (sx < 0 || sy < 0 || sx + 16 > window.getGuiScaledWidth() || sy + 16 > window.getGuiScaledHeight()) return;
+            nativeSlots.place(index, sx, sy, interactive);
+            return;
+        }
+        *///?}
         slots.place(index, sx, sy);
     }
 

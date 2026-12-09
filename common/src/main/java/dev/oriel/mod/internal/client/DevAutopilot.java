@@ -281,6 +281,10 @@ public final class DevAutopilot {
             compatibility(mc);
             return;
         }
+        if (ONLY.equals("port-regression")) {
+            portRegression(mc);
+            return;
+        }
         if (ONLY.equals("text")) {
             text(mc);
             return;
@@ -791,6 +795,174 @@ public final class DevAutopilot {
     }
 
     private static final String FOLDER = "oriel_autopilot";
+
+    private static void portRegression(Minecraft mc) {
+        int x = -17, y = 15, z = 16;
+        for (String state : List.of("water", "lava", "chest[waterlogged=true]")) {
+            String name = state.split("\\[", 2)[0];
+            int bx = x++;
+            shoot(mc, "port_" + name, () -> OrielScreens.openInline("""
+                    <style>body { background: #384755; } scene { width: 260px; height: 200px; }</style>
+                    <scene><block x="%d" y="%d" z="%d" state="minecraft:%s"></block></scene>
+                    """.formatted(bx, y, z, state), null));
+            steps.add(() -> check(sceneQuads() > 0, "scene meshed {} at a signed section boundary",
+                    "scene lost all {} quads at a signed section boundary", state));
+        }
+        //? if >=26.4
+        //portContainer(mc);
+    }
+
+    //? if >=26.4 {
+    /*private static void portContainer(Minecraft mc) {
+        Path dir = mc.gameDirectory.toPath().resolve("oriel-port-regression");
+        steps.add(() -> {
+            try {
+                Files.createDirectories(dir);
+                Files.writeString(dir.resolve("index.html"), """
+                        <style>
+                        body { margin: 32px; background: #384755; }
+                        section { display: flex; padding: 6px; gap: 6px; }
+                        slot { width: 18px; height: 18px; background: #191b21; }
+                        </style>
+                        <section data-oriel-bounds>
+                          <slot index="30"></slot><slot index="32"></slot><slot index="33"></slot>
+                          <slot index="34"></slot><slot index="35"></slot><slot index="36"></slot>
+                        </section>
+                        <section><slot index="3"></slot></section>
+                        """);
+            } catch (IOException e) {
+                throw new java.io.UncheckedIOException(e);
+            }
+            OrielPages.folder("oriel_port_regression", dir);
+            McClient.setScreen(null);
+            command(mc, "clear @s");
+            command(mc, "gamemode survival");
+            command(mc, "give @s minecraft:iron_ingot 24");
+        });
+        pause(10);
+        steps.add(() -> command(mc, "oriel-forge"));
+        settle("server opened the regression menu", 20);
+        steps.add(() -> DocumentDriver.of(McClient.screen()).navigate("oriel_port_regression:index.html"));
+        settle("slot regression layout", 20);
+        onPage("pick up the stack", page -> page.click("slot[index='30']"));
+        pause(4);
+        var visited = new java.util.concurrent.atomic.AtomicReference<net.minecraft.client.gui.components.inventory.SlotWidget>();
+        onPage("begin dragging across two slots", page -> {
+            visited.set(portWidget(32));
+            page.hover("slot[index='32']");
+            McClient.mouseButton(0, true);
+            portDrag(page, 32);
+            portDrag(page, 33);
+            portSlot(32).setAttribute("style", "transform: translateY(16px)");
+            portSlot(33).setAttribute("style", "transform: translateY(16px)");
+        });
+        pause(2);
+        onPage("the same drag after layout changed", page -> {
+            check(visited.get() == portWidget(32), "slot widget identity survived movement", "layout replaced a slot widget mid-drag");
+            portDrag(page, 32);
+        });
+        grab(mc, "port_quick_craft", 3);
+        steps.add(() -> McClient.mouseButton(0, false));
+        pause(5);
+        steps.add(() -> check(portCount(32) == 12 && portCount(33) == 12,
+                "dragging across moved slots divided 24 into two stacks of 12",
+                "dragging across moved slots produced {} and {} instead of 12 and 12", portCount(32), portCount(33)));
+        onPage("first click toward collection", page -> {
+            page.click("slot[index='32']");
+            portSlot(32).setAttribute("style", "transform: translateY(27px)");
+        });
+        pause(1);
+        onPage("second click across layout change", page -> {
+            // Simulate the doubleClick flag from MouseHandler independently of the machine's frame time.
+            page.hover("slot[index='32']");
+            MouseButtonEvent click = new MouseButtonEvent(McClient.mouseX(), McClient.mouseY(), new MouseButtonInfo(KeyNames.mcButton(0), 0));
+            McClient.screen().mouseClicked(click, true);
+            McClient.mouseButton(0, false);
+        });
+        pause(4);
+        steps.add(() -> check(portCount(33) == 0 && mc.player.containerMenu.getCarried().getCount() == 24,
+                "double click gathered the other stack across a layout change",
+                "double click lost its target while the slot moved"));
+        onPage("place the collected stack", page -> page.click("slot[index='30']"));
+        pause(4);
+        onPage("move keyboard focus onto the inventory", page -> {
+            page.leave();
+            McClient.screen().clearFocus();
+            page.key("Tab");
+            page.key("Tab");
+            check(portFocused() == 30, "Tab focused the visible hotbar slot", "Tab reached slot {} instead of visible slot 30", portFocused());
+            portSlot(30).setAttribute("style", "transform: translateY(12px)");
+        });
+        pause(2);
+        onPage("move and then hide the keyboard-focused slot", page -> {
+            check(portFocused() == 30, "the keyboard focus followed the moving slot", "moving the selected slot cleared its keyboard focus");
+            portSlot(30).setAttribute("style", "display:none");
+            portSlot(32).setAttribute("style", "pointer-events:none");
+            portSlot(33).setAttribute("inert", "");
+            portSlot(34).setAttribute("style", "visibility:hidden");
+            portSlot(35).setAttribute("disabled", "");
+        });
+        pause(2);
+        onPage("try keyboard input with the slot hidden", page -> {
+            check(portFocused() != 30, "hiding the focused slot cleared it", "the hidden slot kept its focus");
+            page.key("Enter");
+            check(portCount(30) == 24 && mc.player.containerMenu.getCarried().isEmpty(),
+                    "Enter left the hidden stack untouched", "Enter picked up the hidden stack");
+            McClient.screen().clearFocus();
+            page.key("Tab");
+            page.key("Tab");
+            check(portFocused() == 36, "Tab skipped the unavailable hotbar slots",
+                    "Tab focused unavailable slot {}", portFocused());
+            page.key("ArrowLeft");
+            check(portFocused() == 3, "arrow navigation skipped unavailable hotbar slots and reached the visible inventory group",
+                    "arrow navigation focused unavailable slot {}", portFocused());
+            portSlot(30).removeAttribute("style");
+        });
+        pause(2);
+        onPage("pick up the visible slot by keyboard again", page -> {
+            McClient.screen().clearFocus();
+            page.key("Tab");
+            page.key("Tab");
+            check(portFocused() == 30, "the restored slot rejoined keyboard navigation", "the restored slot was unreachable");
+            page.key("Enter");
+        });
+        pause(4);
+        steps.add(() -> check(portCount(30) == 0 && mc.player.containerMenu.getCarried().getCount() == 24,
+                "Enter picked up the restored visible stack", "Enter did not operate the restored slot"));
+        grab(mc, "port_keyboard", 5);
+        steps.add(() -> McClient.setScreen(null));
+    }
+
+    private static Element portSlot(int index) {
+        return DocumentDriver.of(McClient.screen()).document().querySelector("slot[index='" + index + "']");
+    }
+
+    private static int portCount(int index) {
+        return ((net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?>) McClient.screen())
+                .getMenu().getSlot(index).getItem().getCount();
+    }
+
+    private static int portFocused() {
+        var path = McClient.screen().getCurrentFocusPath();
+        return path != null && path.leafComponent() instanceof net.minecraft.client.gui.components.inventory.SlotWidget slot
+                ? slot.slot().index : -1;
+    }
+
+    private static net.minecraft.client.gui.components.inventory.SlotWidget portWidget(int index) {
+        for (var child : McClient.screen().children()) {
+            if (child instanceof net.minecraft.client.gui.components.inventory.SlotGroup group) {
+                for (var slot : group.children()) if (slot.slot().index == index) return slot;
+            }
+        }
+        return null;
+    }
+
+    private static void portDrag(OrielAutomation page, int index) {
+        if (!page.hover("slot[index='" + index + "']")) throw new IllegalStateException("Could not target slot " + index);
+        McClient.screen().mouseDragged(new MouseButtonEvent(McClient.mouseX(), McClient.mouseY(),
+                new MouseButtonInfo(KeyNames.mcButton(0), 0)), 0, 0);
+    }
+    *///?}
 
     /** A player resource reload must rebuild the open document, its folder texture and its rendered effects. */
     private static void compatibility(Minecraft mc) {

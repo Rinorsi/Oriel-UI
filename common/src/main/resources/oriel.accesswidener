@@ -46,6 +46,11 @@ mutable field net/minecraft/client/gui/screens/inventory/AbstractContainerScreen
 mutable field net/minecraft/world/inventory/Slot x I
 mutable field net/minecraft/world/inventory/Slot y I
 
+#? if >=26.4 {
+## Recalculate the held stack preview when an Oriel layout hides a quick-craft target mid-gesture.
+#accessible method net/minecraft/client/gui/screens/inventory/AbstractContainerScreen recalculateQuickCraftRemaining ()V
+#?}
+
 # The demo chest menu type.
 accessible method net/minecraft/world/inventory/MenuType <init> (Lnet/minecraft/world/inventory/MenuType$MenuSupplier;Lnet/minecraft/world/flag/FeatureFlagSet;)V
 accessible class net/minecraft/world/inventory/MenuType$MenuSupplier

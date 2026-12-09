@@ -2,6 +2,10 @@ package dev.oriel.mod.internal.client.replaced;
 
 
 import dev.oriel.engine.dom.Element;
+//? if >=26.4 {
+/*import dev.oriel.engine.input.InputEligibility;
+import dev.oriel.engine.style.PointerEvents;
+*///?}
 import dev.oriel.mod.internal.client.McClient;
 import dev.oriel.mod.internal.client.render.McCanvas;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
@@ -54,7 +58,14 @@ public final class SlotContent extends McReplaced {
 
     @Override
     protected void draw(McCanvas canvas, float x, float y, float width, float height) {
+        //? if <26.4 {
         if (index >= 0) canvas.placeSlot(index, x, y, width, height);
+        //?} else {
+        /*if (index < 0) return;
+        boolean interactive = !element.isDisabled() && !InputEligibility.inert(element)
+                && element.computedStyle().pointerEvents != PointerEvents.NONE;
+        canvas.placeSlot(index, x, y, width, height, interactive);
+        *///?}
     }
 
     /** The menu slot index, or -1 when the attribute is missing or not a number. */

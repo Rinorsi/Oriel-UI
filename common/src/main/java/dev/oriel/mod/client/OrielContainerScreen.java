@@ -26,12 +26,23 @@ import org.jspecify.annotations.Nullable;
 
 import java.util.Objects;
 import java.util.function.Function;
+//? if >=26.4 {
+/*import net.minecraft.client.gui.components.inventory.SlotGroup;
+import net.minecraft.client.gui.components.inventory.SlotWidget;
+import java.util.ArrayList;
+import java.util.BitSet;
+import java.util.IdentityHashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+*///?}
 
 /**
  * A container screen whose layout is a Oriel page. Each {@code <slot index="n">} element places menu slot
  * {@code n}: every frame the slot's 16×16 item area goes where the element's content box is painted, so slots follow
  * scrolling, transforms and animations. Slots that are not painted (no element, hidden, scrolled out of their clip)
- * move off-screen. Vanilla still draws slot items, highlights, tooltips and the carried stack, on top of the page,
+ * move off-screen. On 26.4, slots must also be painted and interactive to join vanilla's slot navigation.
+ * Vanilla still draws slot items, highlights, tooltips and the carried stack, on top of the page,
  * and handles slot clicks, drags and shift-clicks; everything else goes to the page.
  *
  * <p>The screen's GUI area ({@code leftPos}, {@code topPos}, {@code imageWidth}, {@code imageHeight}, which JEI, REI
@@ -51,7 +62,11 @@ public class OrielContainerScreen<M extends AbstractContainerMenu> extends Abstr
     private static final int OFF_SCREEN = -10_000;
 
     private final DocumentDriver driver;
+    //? if <26.4 {
     private final DocumentDriver.SlotSink slotSink = this::placeSlot;
+    //?} else {
+    /*private final McCanvas.InteractiveSlots slotSink = this::placeSlot;
+    *///?}
     /** The mod's fields for {@code oriel.data}, or null. */
     private final @Nullable Function<? super M, ? extends JsonObject> extra;
     /** Copies of the stacks the page was last sent, so data goes out only when the menu's contents change. */
@@ -86,24 +101,81 @@ public class OrielContainerScreen<M extends AbstractContainerMenu> extends Abstr
     }
 
     //? if >=26.4 {
-    /*private int[] slotWidgetPositions;
-    private int slotWidgetWidth;
+    /*private final Map<Slot, PageSlotWidget> slotWidgets = new IdentityHashMap<>();
+    private final Map<SlotGroup, List<SlotWidget>> slotGroups = new LinkedHashMap<>();
+    private final BitSet interactiveSlots = new BitSet();
+    private final List<SlotWidget> passiveSlots = new ArrayList<>();
+    private List<Slot> widgetSlots = List.of();
 
-    private void refreshSlotWidgets() {
-        int length = menu.slots.size() * 2;
-        boolean changed = slotWidgetPositions == null || slotWidgetPositions.length != length
-                || slotWidgetWidth != imageWidth;
-        if (slotWidgetPositions == null || slotWidgetPositions.length != length) slotWidgetPositions = new int[length];
-        for (int index = 0; index < menu.slots.size(); index++) {
-            Slot slot = menu.slots.get(index);
-            int x = leftPos + slot.x, y = topPos + slot.y;
-            changed |= slotWidgetPositions[index * 2] != x || slotWidgetPositions[index * 2 + 1] != y;
-            slotWidgetPositions[index * 2] = x;
-            slotWidgetPositions[index * 2 + 1] = y;
+    @Override
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected void updateSlotWidgets() {
+        // Keep the objects vanilla stores in its focus, quick-craft and double-click state.
+        widgetSlots = List.copyOf(menu.slots);
+        slotWidgets.keySet().retainAll(widgetSlots);
+        List<SlotWidget> widgets = new ArrayList<>(widgetSlots.size());
+        for (Slot slot : widgetSlots) {
+            widgets.add(slotWidgets.computeIfAbsent(slot, PageSlotWidget::new));
         }
-        if (changed) {
-            slotWidgetWidth = imageWidth;
-            updateSlotWidgets();
+        setSlotWidgets(widgets);
+        slotGroups.clear();
+        for (var child : children()) {
+            if (child instanceof SlotGroup group) slotGroups.put(group, List.copyOf(group.children()));
+        }
+    }
+
+    private void syncSlotWidgets() {
+        if (!widgetSlots.equals(menu.slots)) updateSlotWidgets();
+        passiveSlots.clear();
+        for (var entry : slotGroups.entrySet()) {
+            SlotGroup group = entry.getKey();
+            List<SlotWidget> activeWidgets = group.children();
+            activeWidgets.clear();
+            for (SlotWidget widget : entry.getValue()) {
+                Slot slot = widget.slot();
+                boolean visible = slot.x != OFF_SCREEN && slot.isActive();
+                boolean interactive = visible && interactiveSlots.get(slot.index);
+                if (widget.isHovered() && !interactive) widget.onStopHovering();
+                widget.setVisible(visible);
+                widget.active = interactive;
+                if (!visible) continue;
+                widget.setY(topPos + slot.y - 1);
+                if (interactive) activeWidgets.add(widget);
+                else {
+                    widget.updateX(leftPos);
+                    passiveSlots.add(widget);
+                }
+            }
+            if (group.getFocused() instanceof SlotWidget focused && !focused.isActive()) {
+                if (getFocused() == group) clearFocus();
+                else group.setFocused(null);
+            }
+            group.active = !activeWidgets.isEmpty();
+            group.setVisible(group.active);
+            if (group.active) group.updateX(leftPos);
+        }
+        if (quickCraftSlots.removeIf(widget -> !widget.isActive() || !slotWidgets.containsKey(widget.slot()))) {
+            recalculateQuickCraftRemaining();
+        }
+    }
+
+    @Override
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected void extractSlots(GuiGraphicsExtractor graphics) {
+        for (SlotWidget widget : passiveSlots) widget.extractRenderState(graphics);
+        super.extractSlots(graphics);
+    }
+
+    private final class PageSlotWidget extends SlotWidget {
+        PageSlotWidget(Slot slot) {
+            super(slot, OrielContainerScreen.this.minecraft, imageWidth, leftPos, topPos, defaultTooltip(OrielContainerScreen.this.minecraft));
+            active = false;
+            setVisible(false);
+        }
+
+        @Override
+        public boolean isHovered() {
+            return isActive() && super.isHovered();
         }
     }
     *///?}
@@ -111,8 +183,6 @@ public class OrielContainerScreen<M extends AbstractContainerMenu> extends Abstr
     @Override
     protected void init() {
         super.init();
-        //? if >=26.4
-        //slotWidgetPositions = null;
         setGuiArea(0, 0, width, height); // the whole screen until the page has laid out
         driver.resize(width, height);
     }
@@ -154,8 +224,9 @@ public class OrielContainerScreen<M extends AbstractContainerMenu> extends Abstr
     /*@Override
     public void extractRenderState(GuiGraphicsExtractor g) {
         for (Slot slot : menu.slots) hide(slot);
+        interactiveSlots.clear();
         driver.extractPage(g, g.mouseX(), g.mouseY());
-        refreshSlotWidgets();
+        syncSlotWidgets();
         super.extractRenderState(g);
         var hovered = getHoveredSlot();
         if (hovered == null || !hovered.slot().hasItem()) driver.extractTooltip(g, g.mouseX(), g.mouseY());
@@ -168,11 +239,17 @@ public class OrielContainerScreen<M extends AbstractContainerMenu> extends Abstr
     }
 
     /** Vanilla's slot positions are relative to the GUI area. */
+    //? if <26.4 {
     private void placeSlot(int index, int x, int y) {
+    //?} else {
+    /*private void placeSlot(int index, int x, int y, boolean interactive) {
+    *///?}
         if (index >= menu.slots.size()) return;
         Slot slot = menu.slots.get(index);
         slot.x = x - leftPos;
         slot.y = y - topPos;
+        //? if >=26.4
+        //interactiveSlots.set(slot.index, interactive);
     }
 
     @Override
@@ -286,6 +363,8 @@ public class OrielContainerScreen<M extends AbstractContainerMenu> extends Abstr
 
     private @Nullable Slot slotAt(double x, double y) {
         for (Slot slot : menu.slots) {
+            //? if >=26.4
+            //if (!interactiveSlots.get(slot.index)) continue;
             if (slot.isActive() && isHovering(slot.x, slot.y, 16, 16, x, y)) return slot;
         }
         return null;
