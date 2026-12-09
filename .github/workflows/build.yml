@@ -51,23 +51,31 @@ jobs:
       - name: Check smoke result accounting without launching Minecraft
         run: bash tools/test-smoke-all.sh "$RUNNER_TEMP/oriel-smoke-tests"
 
-      # Full matrix, explicit root API/template/boundary gates, and both loaders' server tests.
-      - run: |
-          ./gradlew build :check -Poriel_slim --warning-mode all --stacktrace
-          ./gradlew :neoforge:26.1:runGameTestServer :neoforge:26.4:runGameTestServer --warning-mode all --stacktrace
+      # Collect independent checks in the same run when one fails.
+      - name: Build and check the full matrix
+        run: ./gradlew build :check -Poriel_slim --warning-mode all --stacktrace
+
+      - name: Run NeoForge server GameTests
+        if: ${{ !cancelled() }}
+        run: ./gradlew :neoforge:26.1:runGameTestServer :neoforge:26.4:runGameTestServer --warning-mode all --stacktrace
 
       - name: Check all kit pages strictly in both languages
+        if: ${{ !cancelled() }}
         run: |
-          ./gradlew :preview:checkUi -PuiStrict --warning-mode all --stacktrace
-          ./gradlew :preview:checkUi -PuiStrict -Plang=en_us --warning-mode all --stacktrace
+          status=0
+          ./gradlew :preview:checkUi -PuiStrict --warning-mode all --stacktrace || status=1
+          ./gradlew :preview:checkUi -PuiStrict -Plang=en_us --warning-mode all --stacktrace || status=1
+          exit "$status"
 
       # The example mods in template/, against this Oriel rather than the released one, so an API change can't
       # break them unnoticed.
       - name: Package downstream templates with embedded Oriel
+        if: ${{ !cancelled() }}
         run: ./gradlew templateCompile -Poriel_slim -Poriel_template_embedded=true --warning-mode all --stacktrace
 
       # Rebuild runtime jars with development implementations excluded before uploading artifacts.
       - name: Build and check release jars for all supported targets
+        if: ${{ !cancelled() }}
         shell: bash
         run: |
           set -euo pipefail
@@ -98,7 +106,9 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: test-reports
-          path: '**/build/reports/tests/'
+          path: |
+            **/build/reports/tests/
+            preview/build/snapshots/*.png
           if-no-files-found: ignore
 
       - uses: actions/upload-artifact@v7
