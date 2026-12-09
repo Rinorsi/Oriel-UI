@@ -13,7 +13,11 @@ import dev.oriel.mod.client.OrielScreens;
 import dev.oriel.mod.internal.client.replaced.ItemTooltips;
 import net.minecraft.client.Minecraft;
 import net.minecraft.server.packs.resources.ResourceManagerReloadListener;
+//? if <26.4 {
 import net.minecraft.world.inventory.AbstractContainerMenu;
+//?} else {
+/*
+*///?}
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
@@ -21,7 +25,11 @@ import net.neoforged.fml.common.Mod;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.RegisterClientCommandsEvent;
 import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
+//? if <26.4 {
 import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
+//?} else {
+/*
+*///?}
 import net.neoforged.neoforge.client.event.ScreenEvent;
 import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
 import net.neoforged.neoforge.common.NeoForge;
@@ -52,7 +60,11 @@ public final class OrielNeoForgeClient {
         // <item tooltip>: pass the stack on to NeoForge's tooltip events, as vanilla's item tooltips do.
         //? if >=26.3 {
         ItemTooltips.install((g, font, lines, stack, x, y) -> g.setTooltipForNextFrame(font, lines, stack.getTooltipImage(),
+                //? if <26.4 {
                 stack, x, y, stack.get(DataComponents.TOOLTIP_STYLE), true));
+                //?} else {
+                /*stack, x, y, stack.get(DataComponents.TOOLTIP_STYLE), 0));
+                *///?}
         //?} else {
         /*ItemTooltips.install((g, font, lines, stack, x, y) -> g.setTooltipForNextFrame(font, lines, stack.getTooltipImage(),
                 stack, x, y, stack.get(DataComponents.TOOLTIP_STYLE)));
@@ -78,15 +90,27 @@ public final class OrielNeoForgeClient {
         *///?}
         modBus.addListener((AddClientReloadListenersEvent e) ->
                 e.addListener(Constants.id("documents"), (ResourceManagerReloadListener) resources -> OrielClient.onResourceReload()));
+        //? if <26.4 {
         modBus.addListener((RegisterGuiLayersEvent e) -> e.registerAbove(VanillaGuiLayers.TITLE, Constants.id("hud"), OrielHud::extract));
+        //?} else {
+        /*modBus.addListener((RegisterGuiLayersEvent e) -> e.registerAbove(VanillaGuiLayers.TITLE, Constants.id("hud"), g -> OrielHud.extract(g, Minecraft.getInstance().getDeltaTracker())));
+        *///?}
         modBus.addListener((net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent e) -> e.register(dev.oriel.mod.internal.client.OrielKeys.HOME));
+        //? if <26.4 {
         modBus.addListener((RegisterMenuScreensEvent e) -> {
             for (OrielScreens.ContainerBinding<?> b : OrielScreens.takeContainers()) registerMenuScreen(e, b);
         });
+        //?} else {
+        /*modBus.addListener((net.neoforged.neoforge.client.event.InitializeClientRegistriesEvent e) -> OrielScreens.takeContainers());
+        *///?}
         NeoForge.EVENT_BUS.addListener((RegisterClientCommandsEvent e) -> e.getDispatcher().register(OrielClientCommands.create()));
         // Interactive HUD overlays: drawn above the screen (not its background layers) and given its pointer input first.
         NeoForge.EVENT_BUS.addListener((ScreenEvent.Render.Post e) -> {
+            //? if <26.4 {
             if (e.getScreen() == McClient.screen()) OrielHud.extractAboveScreen(e.getGuiGraphics(), e.getPartialTick());
+            //?} else {
+            /*if (e.getScreen() == McClient.screen()) OrielHud.extractAboveScreen(e.getGuiGraphics(), e.getGuiGraphics().partialTicks());
+            *///?}
         });
         NeoForge.EVENT_BUS.addListener((ScreenEvent.MouseButtonPressed.Pre e) -> {
             if (OrielHud.mouseClicked(e.getMouseButtonEvent())) e.setCanceled(true);
@@ -111,7 +135,11 @@ public final class OrielNeoForgeClient {
             NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, (ScreenEvent.Render.Post e) -> {
                 if (e.getScreen() == McClient.screen()) TourCursor.extractAboveScreen(e.getGuiGraphics());
             });
+            //? if <26.4 {
             modBus.addListener((RegisterGuiLayersEvent e) -> e.registerAboveAll(Constants.id("tour_cursor"), TourCursor::extractHud));
+            //?} else {
+            /*modBus.addListener((RegisterGuiLayersEvent e) -> e.registerAboveAll(Constants.id("tour_cursor"), g -> TourCursor.extractHud(g, Minecraft.getInstance().getDeltaTracker())));
+            *///?}
         }
     }
 
@@ -125,7 +153,11 @@ public final class OrielNeoForgeClient {
         event.register(c.type(), (payload, context) -> OrielClient.handle(payload));
     }
 
+    //? if <26.4 {
     private static <M extends AbstractContainerMenu> void registerMenuScreen(RegisterMenuScreensEvent event, OrielScreens.ContainerBinding<M> b) {
         event.register(b.type().get(), b::create);
     }
+    //?} else {
+    /*
+    *///?}
 }

@@ -13,7 +13,11 @@ import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
+//? if <26.4 {
 import net.minecraft.client.renderer.texture.DynamicTexture;
+//?} else {
+/*
+*///?}
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.ARGB;
 import net.minecraft.util.Util;
@@ -227,13 +231,23 @@ public final class TourCursor {
         }
         String name = "tour_cursor/" + kind.name().toLowerCase(Locale.ROOT) + "_" + step;
         Identifier id = Constants.id(name);
+        //? if <26.4 {
         Minecraft.getInstance().getTextureManager().register(id, new DynamicTexture(() -> "Oriel " + name, pixels));
+        //?} else {
+        /*try (pixels) {
+            dev.oriel.mod.internal.client.render.DocumentTexture.register(id, pixels);
+        }
+        *///?}
         return steps[step] = new Sprite(id, art.width(), art.height(), art.hotX(), art.hotY());
     }
 
     private static void releaseSprites() {
         for (Sprite[] steps : SPRITES.values()) {
+            //? if <26.4 {
             for (Sprite sprite : steps) if (sprite != null) Minecraft.getInstance().getTextureManager().release(sprite.id);
+            //?} else {
+            /*for (Sprite sprite : steps) if (sprite != null) dev.oriel.mod.internal.client.render.DocumentTexture.release(sprite.id);
+            *///?}
         }
         SPRITES.clear();
     }

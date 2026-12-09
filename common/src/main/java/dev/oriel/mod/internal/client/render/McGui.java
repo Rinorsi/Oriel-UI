@@ -17,7 +17,11 @@ import net.minecraft.client.gui.render.TextureSetup;
 //import net.minecraft.client.gui.screens.inventory.tooltip.DefaultTooltipPositioner;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.renderer.state.WindowRenderState;
+//? if <26.4 {
 import net.minecraft.client.renderer.texture.AbstractTexture;
+//?} else {
+/*import net.minecraft.client.renderer.texture.TextureHandle;
+*///?}
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
@@ -141,10 +145,22 @@ public final class McGui {
     /** A texture region (normalised UVs) multiplied by {@code color}, wound as {@link #fill}. */
     public void blit(Matrix3x2fc pose, Identifier texture, boolean smooth, float x0, float y0, float x1, float y1,
               float u0, float v0, float u1, float v1, int color, ScreenRectangle bounds, @Nullable ScreenRectangle scissor) {
+        //? if <26.4 {
         AbstractTexture t = Minecraft.getInstance().getTextureManager().getTexture(texture);
+        //?} else {
+        /*TextureHandle t = Minecraft.getInstance().getTextureManager().getTexture(texture);
+        *///?}
+        //? if <26.4 {
         var sampler = smooth ? RenderSystem.getSamplerCache().getRepeat(FilterMode.LINEAR) : t.getSampler();
+        //?} else {
+        /*var sampler = smooth ? RenderSystem.getSamplerCache().getRepeat(FilterMode.LINEAR) : t.sampler();
+        *///?}
         g.guiRenderState.addGuiElement(new RectRenderState(RenderPipelines.GUI_TEXTURED,
+                //? if <26.4 {
                 TextureSetup.singleTexture(t.getTextureView(), sampler), at(pose), x0, y0, x1, y1, true, u0, v0, u1, v1, color,
+                //?} else {
+                /*TextureSetup.singleTexture(t.textureView(), sampler), at(pose), x0, y0, x1, y1, true, u0, v0, u1, v1, color,
+                *///?}
                 at(scissor), at(bounds)));
     }
 
@@ -275,7 +291,11 @@ public final class McGui {
      */
     public static void itemTooltip(GuiGraphicsExtractor g, Font font, List<Component> lines, ItemStack stack, int x, int y) {
         //? if >=26.3 {
+        //? if <26.4 {
         g.setTooltipForNextFrame(font, lines, stack.getTooltipImage(), x, y, stack.get(DataComponents.TOOLTIP_STYLE), true);
+        //?} else {
+        /*g.setTooltipForNextFrame(font, lines, stack.getTooltipImage(), x, y, stack.get(DataComponents.TOOLTIP_STYLE));
+        *///?}
         //?} else {
         /*g.setTooltipForNextFrame(font, lines.stream().map(Component::getVisualOrderText).toList(), stack.getTooltipImage(),
                 DefaultTooltipPositioner.INSTANCE, x, y, true, stack.get(DataComponents.TOOLTIP_STYLE));
@@ -287,7 +307,11 @@ public final class McGui {
      * tooltips.
      */
     public static void drawTooltipsNow(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
+        //? if <26.4 {
         g.extractDeferredElements(mouseX, mouseY, partialTick);
+        //?} else {
+        /*g.extractDeferredElements();
+        *///?}
     }
 
     /**

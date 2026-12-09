@@ -32,7 +32,7 @@ engine、kit、preview、mc-extension 以及 common/两个加载器开启 -Xlint
 
 两处 Screen 构造器仅对 this-escape 作局部注解：DocumentDriver 构造器只保存 owner，不调用回调或发布它；实际回调从构造完成后的 init/resize 开始。保留可继承 API，不为消除静态分析误报把它改成 final。
 
-**外部依赖例外**：MC 26.3 的 JOML 1.10.9 在 Java 1.2 classfile 中带有 Java 8 类型注解，JDK 25 报 classfile 警告。上游已记录 [JOML #398](https://github.com/JOML-CI/JOML/issues/398)。不改 Minecraft 自带库、不重打包它；26.3 的游戏适配层暂时仅关闭 classfile 类别，其他源码警告仍为错误。26.1/26.2 不需要该例外。以下开关可恢复完整外部 classfile 检查，当前会复现该上游问题：
+**外部依赖例外**：MC 26.3 和 26.4 的 JOML 1.10.9 在 Java 1.2 classfile 中带有 Java 8 类型注解，JDK 25 报 classfile 警告。上游已记录 [JOML #398](https://github.com/JOML-CI/JOML/issues/398)。不改 Minecraft 自带库、不重打包它；这两个版本的游戏适配层暂时仅关闭 classfile 类别，其他源码警告仍为错误。26.1/26.2 不需要该例外。以下开关可恢复完整外部 classfile 检查，当前会复现该上游问题：
 
 ```bash
 ./gradlew --offline :common:26.3:compileJava --rerun-tasks -PstrictExternalClassfiles
@@ -69,7 +69,7 @@ engine、kit、preview 及 common/Fabric/NeoForge 三个版本的 main compileJa
 JAVA_HOME=/path/to/jdk25 ORIEL_TEST_TMP=/external/test-temp ORIEL_ERRORPRONE_CLASSPATH="/path/to/core-with-dependencies.jar:/path/to/dataflow-errorprone.jar" node --test tools/errorprone.test.mjs
 ```
 
-未设置 ORIEL_ERRORPRONE_CLASSPATH 时，Node 编译器探针明确跳过，避免普通 Node 测试猜测本机缓存布局；完整接入验收必须显式设置并确认未跳过。verifyDependencyGraph、writeDependencyVerification 同时覆盖独立 errorprone 配置。升级时重做官方工件/哈希核对、负例、六目标编译及引擎/kit/预览测试；普通 javac 成功不能替代分析器运行证据。
+未设置 ORIEL_ERRORPRONE_CLASSPATH 时，Node 编译器探针明确跳过，避免普通 Node 测试猜测本机缓存布局；完整接入验收必须显式设置并确认未跳过。verifyDependencyGraph、writeDependencyVerification 同时覆盖独立 errorprone 配置。升级时重做官方工件/哈希核对、负例、八目标编译及引擎/kit/预览测试；普通 javac 成功不能替代分析器运行证据。
 
 ## 依赖 SHA-256 校验
 
@@ -110,7 +110,7 @@ Loom 1.18.2 的合并包已应用访问扩展；修改一行访问扩展会同�
 访问扩展修改不需要更新任何校验清单。Loom 原始下载按 Mojang 版本清单的 SHA-1 核对，构建插件自身仍由原工件 SHA 校验；本地构建过程或首次缓存来源的完整性不等于发布者签名认证。此排除不覆盖下载依赖、未知模块形态或其他 Minecraft 版本。
 
 ```bash
-./gradlew --offline :fabric:26.1:verifyMinecraftContent :fabric:26.2:verifyMinecraftContent :fabric:26.3:verifyMinecraftContent
+./gradlew --offline :fabric:26.1:verifyMinecraftContent :fabric:26.2:verifyMinecraftContent :fabric:26.3:verifyMinecraftContent :fabric:26.4:verifyMinecraftContent
 ```
 
 有意升级 Minecraft 或 Loom 时，先审查输入及命名变化，再修改 JSON 的版本/文件规则，使用上面的 `writeDependencyVerification` 命令同步 XML 并审查 diff，保留外部下载依赖已有 SHA-256。不要直接复制未知依赖的实际哈希为期望值，也不要扩大为整个组的信任。
@@ -144,7 +144,7 @@ ORIEL_LOG_DIR=/absolute/workspace/daily/YYYY-MM-DD/logs/jij-neoforge \
 
 EULA 必须由操作者确认；已有 `eula=true` 时不需要 `--accept-eula`。每次运行有 900 秒上限，正常关闭使用 RCON stop，不停止全局 Gradle daemon；每场景用新的外部运行根，`mods/` 必须为空。
 
-`same-core`（也可用 `two-parents`）在外部目录生成两父模组，分别内嵌当前真实 slim/full（0.15.0/0.15.1），两者同目标核心相同，范围为 `[0.15.0,0.16.0)`。Fabric 使用 nested jars，NeoForge 使用 JarJar。`slim` 验单父嵌瘦包；`top-full` 验顶层 full + 父嵌 slim；`different-core` 修改被淘汰副本的实际 Ore CSS 并重算清单；`legacy` 要求 `ORIEL_LEGACY_JAR` 指向匹配加载器/26.3 的真实无清单旧包；`conflict` 验范围无交集的加载器拒绝。
+`same-core`（也可用 `two-parents`）在外部目录生成两父模组，分别内嵌当前真实 slim/full（0.16.0/0.16.1），两者同目标核心相同，范围为 `[0.16.0,0.17.0)`。Fabric 使用 nested jars，NeoForge 使用 JarJar。`slim` 验单父嵌瘦包；`top-full` 验顶层 full + 父嵌 slim；`different-core` 修改被淘汰副本的实际 Ore CSS 并重算清单；`legacy` 要求 `ORIEL_LEGACY_JAR` 指向匹配加载器/26.3 的真实无清单旧包；`conflict` 验范围无交集的加载器拒绝。
 
 这些场景应对每次实际发行包分别执行；不把专服或无头结果扩大为客户端、输入法或下游业务通过。
 

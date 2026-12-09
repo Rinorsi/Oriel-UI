@@ -81,22 +81,22 @@ CSS 能力改变时应同时更新生成表与 css-guide 的相应字段/示例/
 export ORIEL_GWS='/absolute/workspace/tools/gws.sh'
 export ORIEL_LOG_DIR='/absolute/workspace/daily/YYYY-MM-DD/logs/release'
 # 从待发布工作树执行；26.1 项目对应 Minecraft 26.1.2
-bash "$ORIEL_GWS" "$PWD" :fabric:26.1:assemble :fabric:26.2:assemble :fabric:26.3:assemble :neoforge:26.1:assemble :neoforge:26.2:assemble :neoforge:26.3:assemble -Poriel_slim
-bash "$ORIEL_GWS" "$PWD" :fabric:26.1:assemble :fabric:26.2:assemble :fabric:26.3:assemble :neoforge:26.1:assemble :neoforge:26.2:assemble :neoforge:26.3:assemble -Poriel_release
-# 以下通配符只选择 0.15 十二个运行包；升 minor 时同步改版本
-node tools/check-release.mjs fabric/versions/*/build/libs/oriel-*-0.15.[01].jar neoforge/versions/*/build/libs/oriel-*-0.15.[01].jar --record-core
-node tools/check-release.mjs fabric/versions/*/build/libs/oriel-*-0.15.[01].jar neoforge/versions/*/build/libs/oriel-*-0.15.[01].jar
+bash "$ORIEL_GWS" "$PWD" :fabric:26.1:assemble :fabric:26.2:assemble :fabric:26.3:assemble :fabric:26.4:assemble :neoforge:26.1:assemble :neoforge:26.2:assemble :neoforge:26.3:assemble :neoforge:26.4:assemble -Poriel_slim
+bash "$ORIEL_GWS" "$PWD" :fabric:26.1:assemble :fabric:26.2:assemble :fabric:26.3:assemble :fabric:26.4:assemble :neoforge:26.1:assemble :neoforge:26.2:assemble :neoforge:26.3:assemble :neoforge:26.4:assemble -Poriel_release
+# 以下通配符只选择 0.16 十六个运行包；升 minor 时同步改版本
+node tools/check-release.mjs fabric/versions/*/build/libs/oriel-*-0.16.[01].jar neoforge/versions/*/build/libs/oriel-*-0.16.[01].jar --record-core
+node tools/check-release.mjs fabric/versions/*/build/libs/oriel-*-0.16.[01].jar neoforge/versions/*/build/libs/oriel-*-0.16.[01].jar
 ```
 
 `--record-core` 用于首次冻结新 minor，每个目标必须同时给 slim/full 且核心哈希一致；写入受控文件 `tools/release/core-hash.properties`，键为 `<major>.<minor>.<loader>-<mc>`。**已有 pin 不同，即使带 `--record-core` 也拒绝**。已发布 minor 必须升级。
 
-未发布候选确需重冻结时，必须先有该候选的明确授权，不能用于已发布 minor。先提交全部核心源码，使用当前 HEAD 完整 SHA 运行双变体 assemble，加 -PrebaseCoreUnreleased=<SHA>。构建仅以 --rebase-core-unreleased=<SHA> --check-only 审计，不写 pin；工具要求 SHA 等于 HEAD、源码无未提交改动（pin 除外）且 CHANGELOG 标注该版本 unreleased。随后提供完整六目标十二包及同一参数才能写新 pin，注释保留源 SHA 与旧值；缺目标、重复、核心不同或审计失败均拒绝。最后不带放行参数重跑构建及发行检查。普通检查缺 pin 或不匹配都失败；--allow-unrecorded 仅供首次冻结前开发检查，不是正式发布替代。
+未发布候选确需重冻结时，必须先有该候选的明确授权，不能用于已发布 minor。先提交全部核心源码，使用当前 HEAD 完整 SHA 运行双变体 assemble，加 -PrebaseCoreUnreleased=<SHA>。构建仅以 --rebase-core-unreleased=<SHA> --check-only 审计，不写 pin；工具要求 SHA 等于 HEAD、源码无未提交改动（pin 除外）且 CHANGELOG 标注该版本 unreleased。随后提供完整八目标十六包及同一参数才能写新 pin，注释保留源 SHA 与旧值；缺目标、重复、核心不同或审计失败均拒绝。最后不带放行参数重跑构建及发行检查。普通检查缺 pin 或不匹配都失败；--allow-unrecorded 仅供首次冻结前开发检查，不是正式发布替代。
 
 文档与工具说明变化不改变运行包核心 pin；共享语言文件整份计入核心，不能把其中的参考文案当作参考资源豁免。
 
 清单生成、发行审计和运行时分类共用 `tools/release/boundaries.json`。清单为 `META-INF/oriel/manifest.json`，上限 200 KiB；class 按包聚合，API 快照按原始字节哈希；运行时使用打入包内的 `META-INF/oriel/boundaries.json`。完整清单字段与缓存行为见[分发指南第 5 节](../distribution.md#5-多个模组都带-oriel-时)。
 
-专服复核先构建目标双变体，再为每个加载器/场景使用新的外部运行根（`mods/` 必须为空）。`--jij` 当前固定 **26.3**，不能据此宣称验证 26.1.2 / 26.2；脚本仍会调用 Gradle，须通过 `ORIEL_GWS` 指定构建入口，`ORIEL_LOG_DIR` 指定外部构建/专服日志目录：
+专服复核先构建目标双变体，再为每个加载器/场景使用新的外部运行根（`mods/` 必须为空）。`--jij` 当前固定 **26.3**，不能据此宣称验证 26.1.2 / 26.2 / 26.4；脚本仍会调用 Gradle，须通过 `ORIEL_GWS` 指定构建入口，`ORIEL_LOG_DIR` 指定外部构建/专服日志目录：
 
 ```bash
 ORIEL_LOG_DIR='/absolute/workspace/daily/YYYY-MM-DD/logs/jij-fabric-same-core' \

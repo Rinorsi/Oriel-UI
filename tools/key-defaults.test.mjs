@@ -70,7 +70,7 @@ test('Home defaults survive focus refresh in player and development environments
   });
   execFileSync(bin('javac'), ['-encoding', 'UTF-8', '-d', dir,
     path.join(root, 'common/src/main/java/dev/oriel/mod/internal/client/OrielKeys.java'), ...files]);
-  for (const [version, unknown, f8] of [['26.1.2', -1, 297], ['26.2', -1, 297], ['26.3', 0, 65]]) {
+  for (const [version, unknown, f8] of [['26.1.2', -1, 297], ['26.2', -1, 297], ['26.3', 0, 65], ['26.4', 0, 65]]) {
     for (const development of [false, true]) {
       const output = execFileSync(bin('java'), [`-Dunknown=${unknown}`, `-Df8=${f8}`,
         `-Ddevelopment=${development}`, '-cp', dir, 'FocusProbe'], {encoding:'utf8'});

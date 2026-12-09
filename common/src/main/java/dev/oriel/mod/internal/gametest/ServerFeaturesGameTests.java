@@ -24,11 +24,21 @@ public final class ServerFeaturesGameTests {
         GameTests.add("runtime_version", h -> {
             String version = dev.oriel.mod.internal.platform.Services.PLATFORM.modVersion("oriel");
             h.assertFalse(version.isBlank(), "loader supplies the running library version");
+            //? if <26.4 {
             try {
                 int result = h.getLevel().getServer().getCommands().getDispatcher().execute("oriel version",
                         h.getLevel().getServer().createCommandSourceStack());
                 h.assertValueEqual(result, 1, "version command executes");
             } catch (com.mojang.brigadier.exceptions.CommandSyntaxException e) { throw new IllegalStateException(e); }
+            //?} else {
+            /*var server = h.getLevel().getServer();
+            int[] result = {0};
+            var source = server.createCommandSourceStack().withCallback((success, value) -> {
+                if (success) result[0] = value;
+            });
+            server.getCommands().performPrefixedCommand(source, "oriel version");
+            h.assertValueEqual(result[0], 1, "version command executes");
+            *///?}
             h.succeed();
         });
         GameTests.add("protocol_compatibility", h -> {

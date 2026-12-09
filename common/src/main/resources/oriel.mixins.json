@@ -1,0 +1,11 @@
+{
+    "required": true,
+    "package": "dev.oriel.mod.internal.client.render.mixin",
+    "compatibilityLevel": "JAVA_25",
+    "client": [
+        "LayerScissorMixin", "MenuScreensMixin"
+    ],
+    "injectors": {
+        "defaultRequire": 1
+    }
+}

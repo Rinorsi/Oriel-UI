@@ -66,19 +66,39 @@ public final class SceneMesh {
         SceneLevel level = new SceneLevel(blocks, blockEntities);
         ModelBlockRenderer blockRenderer = new ModelBlockRenderer(false, true, mc.getBlockColors());
         FluidRenderer fluidRenderer = new FluidRenderer(mc.getModelManager().getFluidStateModelSet());
+        //? if <26.4 {
         BlockQuadOutput quads = (x, y, z, quad, instance) -> mesh.layer(quad.materialInfo().layer()).putBlockBakedQuad(x, y, z, quad, instance);
+        //?} else {
+        /*var pose = new PoseStack();
+        BlockQuadOutput quads = (x, y, z, quad, instance) -> {
+            pose.last().pose().translation(x, y, z);
+            mesh.layer(quad.materialInfo().layer()).putBakedQuad(pose.last(), quad, instance);
+        };
+        var fluidQuad = new com.mojang.blaze3d.vertex.QuadInstance();
+        FluidRenderer.Output fluidOutput = (layer, x, y, z, quad, tint, brightness, light) -> {
+            pose.last().pose().translation(x, y, z);
+            fluidQuad.setColor(tint);
+            fluidQuad.setBrightness((short) brightness);
+            fluidQuad.setLightCoords(light);
+            mesh.layer(layer).putBakedQuad(pose.last(), quad, fluidQuad);
+        };
+        *///?}
         for (Map.Entry<BlockPos, BlockState> e : blocks.entrySet()) {
             BlockPos pos = e.getKey();
             BlockState state = e.getValue();
             try {
                 FluidState fluid = state.getFluidState();
                 if (!fluid.isEmpty()) {
+                    //? if <26.4 {
                     // The fluid renderer writes positions within the chunk section: move them back.
                     mesh.opaque.fluidAt(pos);
                     mesh.translucent.fluidAt(pos);
                     fluidRenderer.tesselate(level, pos, mesh::layer, state, fluid);
                     mesh.opaque.fluidAt(null);
                     mesh.translucent.fluidAt(null);
+                    //?} else {
+                    /*fluidRenderer.tesselate(level, pos, fluidOutput, state, fluid);
+                    *///?}
                 }
                 if (state.getRenderShape() == RenderShape.MODEL) {
                     blockRenderer.tesselateBlock(quads, pos.getX(), pos.getY(), pos.getZ(), level, pos, state,

@@ -1,6 +1,6 @@
 # MCP 页面制作与接入
 
-接入与分发先调用 `oriel_rules`，参数 `{ "topic": "distribution" }`，读取[瘦包、完整版与嵌入依赖](distribution.md)。该主题直接读取 `docs/zh/distribution.md`，与其他主题一样返回 `profile` / `source` / `text` / `rulesHash`，支持可选 `feature`，参与规则哈希。当前 profile 从仓库根 `gradle.properties` 读取核心版本与 `oriel_full_patch`：缺省为瘦包 `0.15.0`，也接受并保留当前完整版 `0.15.1`；旧版本或其他版本返回 `UNSUPPORTED_PROFILE`。版本参与 `rulesHash`，版本变化使旧验收失效。脚手架依赖和同 minor 范围使用同一来源，默认外部必需依赖；嵌入瘦包使用模板的 `orielEmbedded` 开关。工具 profile 是规则目标，不代表游戏验证通过。
+接入与分发先调用 `oriel_rules`，参数 `{ "topic": "distribution" }`，读取[瘦包、完整版与嵌入依赖](distribution.md)。该主题直接读取 `docs/zh/distribution.md`，与其他主题一样返回 `profile` / `source` / `text` / `rulesHash`，支持可选 `feature`，参与规则哈希。当前 profile 从仓库根 `gradle.properties` 读取核心版本与 `oriel_full_patch`：缺省为瘦包 `0.16.0`，也接受并保留当前完整版 `0.16.1`；旧版本或其他版本返回 `UNSUPPORTED_PROFILE`。版本参与 `rulesHash`，版本变化使旧验收失效。脚手架依赖和同 minor 范围使用同一来源，默认外部必需依赖；嵌入瘦包使用模板的 `orielEmbedded` 开关。工具 profile 是规则目标，不代表游戏验证通过。
 
 版本化能力发现、JSONL读取、selector why-tree、黄金图独立审批与截图分页见[增量工具合同](maintainers/mcp-tools.md)。协作任务按本文[协作与证据](#协作与证据)；默认迭代与正式交付仍分别遵循本文流程。
 开发期 oriel_layout 的参数、JSONL 与限制见[布局尺寸诊断](maintainers/layout.md)。它不产生页面批准或游戏验收。
@@ -12,7 +12,7 @@
 | 参数 | 类型 / 默认 | 说明 |
 |---|---|---|
 | `projectRoot` | string，必填 | 已有工程绝对路径；禁止 `..`、链接和 junction |
-| `loader` / `minecraft` / `modId` | string，可省略 | 字面量不能唯一检测时显式选择；loader 为 fabric/neoforge，MC 为 26.1.2/26.2/26.3 |
+| `loader` / `minecraft` / `modId` | string，可省略 | 字面量不能唯一检测时显式选择；loader 为 fabric/neoforge，MC 为 26.1.2/26.2/26.3/26.4 |
 | `resourcesDir` | string，可省略 | 工程内相对资源目录；常见目录唯一时自动选择，common 优先 |
 | `javaPackage` / `javaDir` | string，可省略 | 检测已有包名/公共包前缀及源码目录；Java 目录限 src/main/java、src/client/java 或 common/fabric/neoforge 下相同结构；优先客户端目录 |
 | `launchMode` | string，可省略 | gradle-inside / gradle-outside / jar；不推测运行方式，缺省返回待补项，对应热更新第 2/3/4 种情形 |
@@ -111,7 +111,7 @@ AI 客户端 ──stdio──▶ MCP 服务器 ──▶ 状态目录（项目�
 
 需要 Node 22+、Java 25 和本仓库可用的 Gradle 环境。项目模式默认读取目标版本 common/versions 下的构建资源，也可用 ORIEL_MC_JAR 指定客户端资源；资源 JAR 摘要纳入验收，内部版本必须与 profile 一致。ORIEL_MCP_STATE 可指定固定状态目录，必须在工作区内、仓库外；默认工作区 daily/当天日期/scratch/mcp-workflow。跨日继续任务应使用原状态目录。运行记录跟随工作区清理策略，长期保留应按工作区约定添加 KEEP。
 
-首次检查会执行 :preview:installDist；源代码变化后重新构建，规则及引擎身份变化将使旧验收失效。规则使用目标 MC 26.1.2 / 26.2 / 26.3、Fabric / NeoForge，以及当前工作树声明的 Oriel 核心/完整版版本（目前 0.15.0 / 0.15.1）。浏览器预览无法替代六目标游戏验收。
+首次检查会执行 :preview:installDist；源代码变化后重新构建，规则及引擎身份变化将使旧验收失效。规则使用目标 MC 26.1.2 / 26.2 / 26.3 / 26.4、Fabric / NeoForge，以及当前工作树声明的 Oriel 核心/完整版版本（目前 0.16.0 / 0.16.1）。浏览器预览无法替代八目标游戏验收。
 
 初始化响应提供 instructions，resources/list/read 提供 oriel://rules/<topic>，prompts/list/get 提供 workflow、revise、integrate。客户端不支持这些能力时直接调用 oriel_rules。MCP 不能提升为客户端系统权限；工具独立检查前置条件。
 
@@ -251,7 +251,7 @@ oriel_inspect：必填 page、element 字符串，selector/property 二选一；
 
 属性解释：预览器新增 `--why-property <property> <element-query>`；MCP `oriel_inspect` 的 selector/property 二选一，page/element 必填，frames 默认 1（1–600）。仅加载无头预览，不批准、不接入或启动游戏。字段、伪元素、实验开关和限制见 [实验层叠与属性解释](maintainers/styles.md)。
 
-输入后端开关、事件 JSONL、预览/MCP 动作、inert 与可选空间导航的参数及限制见[输入诊断与导航](maintainers/input.md)。缺省后端为 new（old 回退）；六目标真实 IME 与手柄另验。
+输入后端开关、事件 JSONL、预览/MCP 动作、inert 与可选空间导航的参数及限制见[输入诊断与导航](maintainers/input.md)。缺省后端为 new（old 回退）；八目标真实 IME 与手柄另验。
 oriel_paint：只读无头绘制命令导出；page 必填，width/height/frames/element 可选，默认 640×360、2 帧，返回最多 500 条和完整报告路径。不启动游戏、不构成交付批准。完整合同见 [绘制检查](maintainers/rendering.md)。
 
 ## 调用示例

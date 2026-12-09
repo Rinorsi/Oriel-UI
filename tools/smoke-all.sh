@@ -59,7 +59,7 @@ bash "$gradle" "${args[@]}" compileJava --continue >"$compile_log" 2>&1
 compile_exit=$?
 failed=0
 for loader in fabric neoforge; do
-  for version in 26.1 26.2 26.3; do
+  for version in 26.1 26.2 26.3 26.4; do
     target=$loader-$version
     run=$run_root/$target
     log=$run_root/logs/$target.log

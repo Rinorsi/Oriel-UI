@@ -2,7 +2,11 @@ package dev.oriel.mod.internal.client.render;
 
 
 import com.mojang.blaze3d.vertex.VertexConsumer;
+//? if <26.4 {
 import com.mojang.renderpearl.api.pipeline.RenderPipeline;
+//?} else {
+/*import net.minecraft.client.gui.GuiPipeline;
+*///?}
 import net.minecraft.client.gui.navigation.ScreenRectangle;
 import net.minecraft.client.gui.render.TextureSetup;
 import net.minecraft.client.renderer.state.gui.GuiElementRenderState;
@@ -17,7 +21,11 @@ import org.jspecify.annotations.Nullable;
  * @param textured whether to emit UVs ({@code GUI_TEXTURED}) or not ({@code GUI})
  * @param bounds   the transformed bounding box clipped to the scissor; never null (null elements are dropped)
  */
+//? if <26.4 {
 public record RectRenderState(RenderPipeline pipeline, TextureSetup textureSetup, Matrix3x2fc pose, float x0, float y0, float x1,
+//?} else {
+/*public record RectRenderState(GuiPipeline pipeline, TextureSetup textureSetup, Matrix3x2fc pose, float x0, float y0, float x1,
+*///?}
                        float y1, boolean textured, float u0, float v0, float u1, float v1, int color,
                        @Nullable ScreenRectangle scissorArea, ScreenRectangle bounds) implements GuiElementRenderState {
     @Override

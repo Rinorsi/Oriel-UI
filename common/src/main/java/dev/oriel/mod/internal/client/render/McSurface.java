@@ -6,11 +6,15 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import dev.oriel.engine.host.PixelSurface;
 import dev.oriel.mod.internal.Constants;
 import net.minecraft.client.Minecraft;
+//? if <26.4 {
 import net.minecraft.client.renderer.texture.DynamicTexture;
+//?} else {
+/*import net.minecraft.client.renderer.texture.TextureResources;
+*///?}
 import net.minecraft.resources.Identifier;
 
 /**
- * A canvas's pixels in game: a {@link NativeImage} in a {@link DynamicTexture} registered as
+ * A canvas's pixels in game: a {@link NativeImage} in a {@code DynamicTexture} registered as
  * {@code oriel:canvas/<n>}, so {@link McCanvas} draws it like any texture. An upload sends only the rows written
  * since the last one, not the whole (up to 2048²) image. Render thread only.
  */
@@ -24,15 +28,28 @@ public final class McSurface implements PixelSurface {
 
     private final Identifier id = Constants.id("canvas/" + nextId++);
     private final NativeImage pixels;
+    //? if <26.4 {
     private final DynamicTexture texture;
+    //?} else {
+    /*private final TextureResources texture;
+    *///?}
     /** Rows written since the last upload: {@code [dirtyTop, dirtyBottom)}, empty when top >= bottom. */
     private int dirtyTop = Integer.MAX_VALUE, dirtyBottom;
 
     public McSurface(int width, int height) {
         allocatedBytes = (long) width * height * 4;
         pixels = new NativeImage(width, height, true);
+        //? if <26.4 {
         texture = new DynamicTexture(() -> "Oriel " + id, pixels); // uploads the cleared image
         Minecraft.getInstance().getTextureManager().register(id, texture);
+        //?} else {
+        /*try {
+            texture = DocumentTexture.register(id, pixels);
+        } catch (RuntimeException | Error failure) {
+            pixels.close();
+            throw failure;
+        }
+        *///?}
         LIVE.add(id);
         if (METRICS) liveBytes += allocatedBytes;
     }
@@ -89,7 +106,11 @@ public final class McSurface implements PixelSurface {
         if (dirtyTop >= dirtyBottom) return;
         int rowBytes = width() * 4, rows = dirtyBottom - dirtyTop;
         //? if >=26.2 {
+        //? if <26.4 {
         RenderSystem.getDevice().createCommandEncoder().writeToTexture(texture.getTexture(),
+        //?} else {
+        /*RenderSystem.getDevice().createCommandEncoder().writeToTexture(texture.texture(),
+        *///?}
                 pixels.getPixelBytes().slice(dirtyTop * rowBytes, rows * rowBytes), 0, 0, 0, dirtyTop, width(), rows);
         //?} else
         //RenderSystem.getDevice().createCommandEncoder().writeToTexture(texture.getTexture(), pixels, 0, 0, 0, dirtyTop, width(), rows, 0, dirtyTop);
@@ -101,8 +122,15 @@ public final class McSurface implements PixelSurface {
     /** Releases the texture, which frees the image too. */
     @Override
     public void dispose() {
+        //? if <26.4 {
         if (LIVE.remove(id) && METRICS) liveBytes -= allocatedBytes;
         Minecraft.getInstance().getTextureManager().release(id);
+        //?} else {
+        /*if (!LIVE.remove(id)) return;
+        if (METRICS) liveBytes -= allocatedBytes;
+        pixels.close();
+        DocumentTexture.release(id);
+        *///?}
     }
 
     private void written(int y, int height) {

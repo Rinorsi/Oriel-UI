@@ -170,8 +170,13 @@ public final class McHost implements Host {
         if (sound == null || manager.getSoundEvent(sound) == null || !(volume > 0) || !sounds().tryTake()) return;
         SoundEvent event = BuiltInRegistries.SOUND_EVENT.getOptional(sound).orElseGet(() -> SoundEvent.createVariableRangeEvent(sound));
         float loudest = OrielConfig.CLIENT_MAX_SOUND_VOLUME.get().floatValue();
+        //? if <26.4 {
         manager.play(SimpleSoundInstance.forUI(event, Float.isFinite(pitch) ? Math.clamp(pitch, 0.5f, 2f) : 1f,
                 Math.min(volume, loudest) * OrielConfig.CLIENT_UI_SOUND_VOLUME.get().floatValue()));
+        //?} else {
+        /*manager.play(SimpleSoundInstance.forUI(net.minecraft.core.Holder.direct(event), Float.isFinite(pitch) ? Math.clamp(pitch, 0.5f, 2f) : 1f,
+                Math.min(volume, loudest) * OrielConfig.CLIENT_UI_SOUND_VOLUME.get().floatValue()));
+        *///?}
     }
 
     private TokenBucket sounds() {

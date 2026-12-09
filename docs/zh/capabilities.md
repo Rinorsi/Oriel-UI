@@ -4,7 +4,7 @@
 
 [文档入口](index.md) · [CSS](css-guide.md) · [元素](elements.md) · [验收](validation.md)
 
-适用：Oriel 0.15，Minecraft 26.1.2 / 26.2 / 26.3 的 Fabric、NeoForge 目标；26.1.2 工程名为 26.1。本页描述当前实现与限制，依赖规则见[分发指南](distribution.md)，不作为逐场景实机验收记录。
+适用：Oriel 0.16，Minecraft 26.1.2 / 26.2 / 26.3 / 26.4 的 Fabric、NeoForge 目标；26.1.2 工程名为 26.1。本页描述当前实现与限制，依赖规则见[分发指南](distribution.md)，不作为逐场景实机验收记录。
 
 ## 选择界面类型
 
@@ -117,5 +117,5 @@ filter/clip/mask/mix-blend 的注册插值是**离散**；能静态画出并不�
 
 这些是使用边界。开发计划、分支合并状态和问题处置记录放工作区；能力真正合入后必须同时更新本页与字段参考，规则见 [维护约定](maintainers/maintenance.md)。
 
-输入后端开关、事件 JSONL、预览/MCP 动作、inert 与可选空间导航的参数及限制见[输入诊断与导航](maintainers/input.md)。缺省后端为 new（old 回退）；六目标真实 IME 与手柄另验。
+输入后端开关、事件 JSONL、预览/MCP 动作、inert 与可选空间导航的参数及限制见[输入诊断与导航](maintainers/input.md)。缺省后端为 new（old 回退）；八目标真实 IME 与手柄另验。
 绘制诊断与窄扩展：提供实验渐变装饰缓存、DisplayList 导出，以及 Canvas strokeLine 和 source-over/lighter/screen 子集；限制见 [绘制检查](maintainers/rendering.md)。不代表通用 Canvas 路径、连续 clip-path 动画或原生物品 Sheen 已完成。

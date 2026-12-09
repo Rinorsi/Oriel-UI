@@ -18,7 +18,7 @@ test('one access-widener line may change without repinning Loom output', {skip: 
   try {
     fs.writeFileSync(widener, original.toString().replace(line, '# ' + line));
     const result = spawnSync('bash', [process.env.ORIEL_TEST_GW, '-p', root, '--no-configuration-cache',
-      ...['26.1', '26.2', '26.3'].map(v => ':fabric:' + v + ':verifyMinecraftContent')],
+      ...['26.1', '26.2', '26.3', '26.4'].map(v => ':fabric:' + v + ':verifyMinecraftContent')],
       {encoding:'utf8', env:{...process.env, GW_OFFLINE:'1'}, timeout:600000, maxBuffer:16 * 1024 * 1024});
     fs.writeFileSync(log, (result.stdout ?? '') + (result.stderr ?? '') + (result.error ?? ''));
     assert.equal(result.status, 0, 'A source edit must not require generated-output pins; see ' + log);
@@ -55,7 +55,7 @@ test('generated Minecraft exceptions cover only local Loom module shapes and rev
   const pins = JSON.parse(fs.readFileSync(path.join(root, 'gradle/generated-minecraft.json'), 'utf8'));
   assert.equal(pins.schemaVersion, 2);
   assert.equal(pins.policy, 'exclude-local-loom-output');
-  assert.deepEqual(pins.entries.map(p => p.version).sort(), ['26.1.2', '26.2', '26.3']);
+  assert.deepEqual(pins.entries.map(p => p.version).sort(), ['26.1.2', '26.2', '26.3', '26.4']);
   const xml = fs.readFileSync(path.join(root, 'gradle/verification-metadata.xml'), 'utf8');
   const trusts = xml.split('<trusted-artifacts>')[1].split('</trusted-artifacts>')[0].split('<trust ').slice(1);
   assert.equal(trusts.length, pins.entries.length);

@@ -46,7 +46,12 @@ public class OrielScreen extends Screen implements DocumentDriver.Owner {
     }
 
     @Override
+    //? if <26.4 {
     public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float a) {
+    //?} else {
+    /*public void extractRenderState(GuiGraphicsExtractor g) {
+        int mouseX = g.mouseX(), mouseY = g.mouseY();
+    *///?}
         driver.extract(g, mouseX, mouseY);
     }
 

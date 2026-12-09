@@ -12,7 +12,7 @@ export const topics = {
   principles: 'ui-workflow.md', replication: 'ui-workflow.md', upgrading: 'distribution.md', quickref: 'design.md', hotreload: 'hot-reload.md', showcase: 'templates.md', overview: 'capabilities.md', html: 'elements.md', css: 'css-guide.md', javascript: 'scripting.md',
   components: 'components.md', design: 'design.md', workflow: 'ui-workflow.md', integration: 'integration.md', validation: 'validation.md',
 };
-export const profileVersions = ['26.1.2', '26.2', '26.3'];
+export const profileVersions = ['26.1.2', '26.2', '26.3', '26.4'];
 export function validateProfile(profile = {}) {
   const versions = distributionVersions();
   const result = { minecraft: profile.minecraft || '26.1.2', loader: profile.loader || 'fabric', oriel: profile.oriel || versions.slim };

@@ -28,7 +28,8 @@ root = fs.realpathSync(root);
 if (insideRepo(root)) throw Error('Run root resolves inside the source repository');
 const jij = flags.includes('--jij');
 if (jij && flags.some(f => ['--multiplayer', '--mismatch', '--missing-client'].includes(f))) throw Error('--jij is a separate server-only check');
-const serverDir = path.join(root, loader + (jij ? '-26.3' : '-26.1'), 'server');
+const jijVersion = '26.3';
+const serverDir = path.join(root, loader + '-' + (jij ? jijVersion : '26.1'), 'server');
 fs.mkdirSync(serverDir, {recursive: true});
 const eula = path.join(serverDir, 'eula.txt');
 if (flags.includes('--accept-eula')) fs.writeFileSync(eula, 'eula=true' + LF);
@@ -47,8 +48,18 @@ fs.writeFileSync(path.join(serverDir, 'server.properties'), [
 ].join(LF) + LF);
 const buildProperties = properties(fs.readFileSync(path.join(repo, 'gradle.properties'), 'utf8'));
 const versions = variantVersions(buildProperties.version, buildProperties.oriel_full_patch);
+let jijTemplateProperties = [];
 if (jij) {
-  const library = version => path.join(repo, loader, 'versions/26.3/build/libs', 'oriel-' + loader + '-26.3-' + version + '.jar');
+  const matrix = fs.readFileSync(path.join(repo, 'stonecutter.properties.toml'), 'utf8');
+  const target = matrix.split('["' + jijVersion + '"]')[1].split(/^\["/m)[0];
+  const keys = loader === 'fabric' ? ['minecraft_version', 'fabric_version', 'fabric_loader_version']
+    : ['minecraft_version', 'minecraft_version_range', 'neoforge_version', 'neoforge_loader_version_range'];
+  jijTemplateProperties = keys.map(key => {
+    const value = target.match(new RegExp('^' + key + ' = "([^"]+)"', 'm'))?.[1];
+    if (!value) throw Error('Missing ' + key + ' for JiJ target ' + jijVersion);
+    return '-P' + key + '=' + value;
+  });
+  const library = version => path.join(repo, loader, 'versions', jijVersion, 'build/libs', 'oriel-' + loader + '-' + jijVersion + '-' + version + '.jar');
   for (const version of Object.values(versions)) if (!fs.existsSync(library(version))) throw Error('Build both distributions before --jij: ' + library(version));
   const mods = path.join(serverDir, 'mods');
   if (fs.existsSync(mods) && fs.readdirSync(mods).length) throw Error('JiJ acceptance requires an empty mods directory: ' + mods);
@@ -57,7 +68,7 @@ if (jij) {
   if (scenario === 'different-core') {
     nested = path.join(root, 'fixtures/different-core.jar');
     const changed = spawnSync(java, [path.join(repo, 'tools/compat/DifferentCoreFixture.java'), library(versions.slim), nested,
-      path.join(repo, 'api/26.3.txt')], {cwd:repo, encoding:'utf8'});
+      path.join(repo, 'api', jijVersion + '.txt')], {cwd:repo, encoding:'utf8'});
     if (changed.status !== 0) throw Error('Different-core fixture failed: ' + changed.stdout + changed.stderr);
   }
   if (scenario === 'legacy') {
@@ -144,7 +155,8 @@ const runs = [];
 let server, ready = false, success = false;
 try {
   server = jij ? launch('dedicated', 'runServer', ['-p', path.join(repo, 'template', loader), '-PjijAcceptance',
-    '-PjijRunDir=' + serverDir, '-PorielRepository=' + path.join(repo, 'build/template-maven'), '-Poriel_version=' + versions.slim])
+    '-PjijRunDir=' + serverDir, '-PorielRepository=' + path.join(repo, 'build/template-maven'), '-Poriel_version=' + versions.slim,
+    ...jijTemplateProperties])
     : launch('dedicated', ':' + loader + ':26.1:runServer', ['-PserverProbe']);
   runs.push(server);
   if (jij && scenario === 'conflict') {

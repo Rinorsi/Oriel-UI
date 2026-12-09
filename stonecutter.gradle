@@ -5,9 +5,9 @@ plugins {
     id 'dev.kikugie.stonecutter'
     // https://maven.fabricmc.net/net/fabricmc/fabric-loom/net.fabricmc.fabric-loom.gradle.plugin/maven-metadata.xml
     // Loom for the supported unobfuscated Minecraft versions.
-    id 'net.fabricmc.fabric-loom' version '1.18.2' apply false
+    id 'net.fabricmc.fabric-loom' version '1.19.7' apply false
     // https://projects.neoforged.net/neoforged/moddevgradle
-    id 'net.neoforged.moddev' version '2.0.147' apply false
+    id 'net.neoforged.moddev' version '2.0.150' apply false
 }
 
 stonecutter.active '26.3'
@@ -43,23 +43,24 @@ allprojects {
 }
 tasks.register('templateCompile') {
     group = 'verification'
-    description = 'Compile both downstream template mods against the current Oriel checkout.'
+    description = 'Build both downstream template mods against the current Oriel checkout.'
 }
 ['fabric', 'neoforge'].each { loader ->
     def gate = tasks.register("compileTemplate" + loader.capitalize(), GradleBuild) {
         dir = file("template/" + loader)
-        tasks = ['compileJava', 'processResources']
+        tasks = ['jar']
         startParameter.offline = gradle.startParameter.offline
         startParameter.projectProperties = ['orielRepository': layout.buildDirectory.dir('template-maven').get().asFile.absolutePath,
-                'oriel_version': distributionVersion]
-        dependsOn(":" + loader + ':26.3:publishAllPublicationsToTemplateLocalRepository',
+                'oriel_version': distributionVersion,
+                'orielEmbedded': providers.gradleProperty('oriel_template_embedded').getOrElse('false')]
+        dependsOn(":" + loader + ':26.4:publishAllPublicationsToTemplateLocalRepository',
                 ':engine:publishAllPublicationsToTemplateLocalRepository', ':mc-extension:publishAllPublicationsToTemplateLocalRepository',
                 ':script-rhino:publishAllPublicationsToTemplateLocalRepository', ':rhino:publishAllPublicationsToTemplateLocalRepository')
     }
     tasks.named('templateCompile') { dependsOn(gate) }
 }
 tasks.named('check') { dependsOn('templateCompile') }
-tasks.named('check') { dependsOn(':common:26.1:checkPublicApi', ':common:26.2:checkPublicApi', ':common:26.3:checkPublicApi') }
+tasks.named('check') { dependsOn(':common:26.1:checkPublicApi', ':common:26.2:checkPublicApi', ':common:26.3:checkPublicApi', ':common:26.4:checkPublicApi') }
 tasks.register('checkBackendBoundaries', Exec) {
     group = 'verification'
     commandLine('node', '--test', rootProject.file('tools/backend-boundaries.test.mjs'))
@@ -203,6 +204,20 @@ stonecutter.parameters { sc ->
     sc.replacements.regex(sc.current.parsed >= '26.3') { spec ->
         spec.replace("\\bcom\\.mojang\\.blaze3d\\.$renderpearlTypes\\b", 'com.mojang.renderpearl.api.$1',
                 "\\bcom\\.mojang\\.renderpearl\\.api\\.$renderpearlTypes\\b", 'com.mojang.blaze3d.$1')
+    }
+
+    // Earlier targets already use the blaze3d names in their own import branches.
+    sc.replacements.regex(sc.current.parsed >= '26.4') { spec ->
+        spec.replace('com[.]mojang[.]renderpearl[.]api[.]pipeline[.]RenderPipeline;', 'com.mojang.blaze3d.pipeline.RenderPipeline;', '(?!)', 'unused')
+        spec.replace('com[.]mojang[.]renderpearl[.]api[.]vertex[.]VertexFormat;', 'com.mojang.blaze3d.vertex.VertexFormat;', '(?!)', 'unused')
+    }
+    sc.replacements.string(sc.current.parsed >= '26.4') {
+        replace('net.minecraft.client.renderer.RenderPipelines', 'net.minecraft.client.gui.GuiPipeline')
+        replace('RenderPipelines.GUI_TEXTURED_PREMULTIPLIED_ALPHA', 'GuiPipeline.TEXTURED_PREMULTIPLIED_ALPHA')
+        replace('RenderPipelines.GUI_TEXTURED', 'GuiPipeline.TEXTURED')
+        replace('RenderPipelines.GUI', 'GuiPipeline.DEFAULT')
+        replace('StringArgumentType.greedyString()', 'net.minecraft.commands.arguments.StringArgument.greedyString()')
+        replace('Commands.LEVEL_GAMEMASTERS', 'net.minecraft.commands.CommandPermissionLevels.LEVEL_GAMEMASTERS')
     }
 
 }

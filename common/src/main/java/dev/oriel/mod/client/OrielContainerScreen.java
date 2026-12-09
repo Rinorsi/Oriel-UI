@@ -85,9 +85,34 @@ public class OrielContainerScreen<M extends AbstractContainerMenu> extends Abstr
         return driver;
     }
 
+    //? if >=26.4 {
+    /*private int[] slotWidgetPositions;
+    private int slotWidgetWidth;
+
+    private void refreshSlotWidgets() {
+        int length = menu.slots.size() * 2;
+        boolean changed = slotWidgetPositions == null || slotWidgetPositions.length != length
+                || slotWidgetWidth != imageWidth;
+        if (slotWidgetPositions == null || slotWidgetPositions.length != length) slotWidgetPositions = new int[length];
+        for (int index = 0; index < menu.slots.size(); index++) {
+            Slot slot = menu.slots.get(index);
+            int x = leftPos + slot.x, y = topPos + slot.y;
+            changed |= slotWidgetPositions[index * 2] != x || slotWidgetPositions[index * 2 + 1] != y;
+            slotWidgetPositions[index * 2] = x;
+            slotWidgetPositions[index * 2 + 1] = y;
+        }
+        if (changed) {
+            slotWidgetWidth = imageWidth;
+            updateSlotWidgets();
+        }
+    }
+    *///?}
+
     @Override
     protected void init() {
         super.init();
+        //? if >=26.4
+        //slotWidgetPositions = null;
         setGuiArea(0, 0, width, height); // the whole screen until the page has laid out
         driver.resize(width, height);
     }
@@ -111,6 +136,7 @@ public class OrielContainerScreen<M extends AbstractContainerMenu> extends Abstr
         imageHeight = height;
     }
 
+    //? if <26.4 {
     @Override
     public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float a) {
         for (Slot slot : menu.slots) hide(slot); // painting puts back the slots it draws
@@ -124,6 +150,17 @@ public class OrielContainerScreen<M extends AbstractContainerMenu> extends Abstr
         super.extractTooltip(g, mouseX, mouseY);
         if (hoveredSlot == null || !hoveredSlot.hasItem()) driver.extractTooltip(g, mouseX, mouseY);
     }
+    //?} else {
+    /*@Override
+    public void extractRenderState(GuiGraphicsExtractor g) {
+        for (Slot slot : menu.slots) hide(slot);
+        driver.extractPage(g, g.mouseX(), g.mouseY());
+        refreshSlotWidgets();
+        super.extractRenderState(g);
+        var hovered = getHoveredSlot();
+        if (hovered == null || !hovered.slot().hasItem()) driver.extractTooltip(g, g.mouseX(), g.mouseY());
+    }
+    *///?}
 
     @Override
     public DocumentDriver.SlotSink slots() {
@@ -207,7 +244,11 @@ public class OrielContainerScreen<M extends AbstractContainerMenu> extends Abstr
     }
 
     @Override
+    //? if <26.4 {
     protected void extractLabels(GuiGraphicsExtractor g, int mouseX, int mouseY) {
+    //?} else {
+    /*protected void extractLabels(GuiGraphicsExtractor g) {
+    *///?}
         // The page draws its own titles.
     }
 
@@ -229,7 +270,11 @@ public class OrielContainerScreen<M extends AbstractContainerMenu> extends Abstr
 
     /** Dropping the carried stack happens outside the page's content: where only html or body is under the pointer. */
     @Override
+    //? if <26.4 {
     protected boolean hasClickedOutside(double mouseX, double mouseY, int left, int top) {
+    //?} else {
+    /*protected boolean hasClickedOutside(double mouseX, double mouseY) {
+    *///?}
         Element hit = driver.elementAt(mouseX, mouseY);
         return hit != null && DocumentDriver.isBackground(hit);
     }

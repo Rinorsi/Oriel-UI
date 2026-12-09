@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.16.0 slim / 0.16.1 full (unreleased)
+
+- Add Minecraft 26.4 on Fabric Loader 0.20.1 with Fabric API 0.169.2+26.4 and NeoForge 26.4.0.0-beta. Keep Minecraft 26.1.2, 26.2 and 26.3 on both loaders.
+- Adapt GUI pipelines, offscreen layer clipping, dynamic textures, container slots and client input to 26.4. The development compatibility scenario exercises resource reload, page input, canvas rendering and a live container.
+- Build and audit both distribution variants across all eight targets. The downstream templates target 26.4 and use the 0.16 dependency range in both external and embedded modes.
+
 ## 0.15.0 (unreleased)
 
 - Add opt-in paint-only UTF-16 color ranges and line numbers to native textareas, retaining their single text model, caret, selection, clipboard, undo and IME composition.

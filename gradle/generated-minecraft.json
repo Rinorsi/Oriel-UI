@@ -5,6 +5,12 @@
     {
       "group": "net.minecraft",
       "name": "minecraft-merged-[0-9a-f]{10}",
+      "version": "26.4",
+      "file": "minecraft-merged-[0-9a-f]{10}-26[.]4[.]jar"
+    },
+    {
+      "group": "net.minecraft",
+      "name": "minecraft-merged-[0-9a-f]{10}",
       "version": "26.3",
       "file": "minecraft-merged-[0-9a-f]{10}-26[.]3[.]jar"
     },

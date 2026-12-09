@@ -50,7 +50,12 @@ public final class CanvasTestScreen extends Screen {
     }
 
     @Override
+    //? if <26.4 {
     public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float a) {
+    //?} else {
+    /*public void extractRenderState(GuiGraphicsExtractor g) {
+        int mouseX = g.mouseX(), mouseY = g.mouseY();
+    *///?}
         McCanvas c = new McCanvas(g, mouseX, mouseY);
         try {
             int columns = Math.max(1, (width - 4) / CELL_W);

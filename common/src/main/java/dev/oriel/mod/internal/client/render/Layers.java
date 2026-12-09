@@ -124,6 +124,7 @@ public final class Layers {
     private static int frame;
     /** A layer was drawn since the pools were last handed out again. */
     private static boolean drawn;
+    private static @Nullable GuiRenderer activeLayerRenderer;
     /** Beyond this many layers in a frame, the pools are handed out again anyway (pictures that were never drawn). */
     private static final int MAX_LAYERS = 512;
 
@@ -227,6 +228,7 @@ public final class Layers {
         drawn = true;
         Minecraft mc = Minecraft.getInstance();
         WindowRenderState window = window();
+        GuiRenderer previousLayerRenderer = activeLayerRenderer;
         int windowWidth = window.width, windowHeight = window.height;
         window.width = into.width;
         window.height = into.height;
@@ -238,12 +240,14 @@ public final class Layers {
         mc.mainRenderTarget = into;
         *///?}
         try {
+            activeLayerRenderer = layer.renderer;
             //? if >=26.2 {
             layer.renderer.render();
             //?} else
             //layer.renderer.render(mc.gameRenderer.fogRenderer.getBuffer(net.minecraft.client.renderer.fog.FogRenderer.FogMode.NONE));
             layer.renderer.endFrame();
         } finally {
+            activeLayerRenderer = previousLayerRenderer;
             //? if >=26.2 {
             mc.gameRenderer.mainRenderTarget = main;
             //?} else
@@ -251,6 +255,17 @@ public final class Layers {
             window.width = windowWidth;
             window.height = windowHeight;
         }
+    }
+
+    public static boolean isDrawingLayer(GuiRenderer renderer) {
+        return renderer == activeLayerRenderer;
+    }
+
+    public static @Nullable LayerScissor scissorFor(GuiRenderer renderer, ScreenRectangle clip) {
+        if (!isDrawingLayer(renderer)) return null;
+        WindowRenderState window = window();
+        return LayerScissor.fromGui(clip.left(), clip.top(), clip.right(), clip.bottom(),
+                window.guiScale, window.width, window.height);
     }
 
     /** Draws {@code from} over {@code into}, pixel for pixel, with {@code pipeline}'s blending. */
@@ -304,7 +319,11 @@ public final class Layers {
     public static BlitRenderState blit(RenderPipeline pipeline, RenderTarget from, int x0, int y0, int x1, int y1, int sx, int sy,
                                 int color, @Nullable ScreenRectangle scissor) {
         float[] uv = uv(from, sx, sy, sx + x1 - x0, sy + y1 - y0);
+        //? if <26.4 {
         return new BlitRenderState(pipeline, texture(from), new Matrix3x2f(), x0, y0, x1, y1, uv[0], uv[2], uv[1], uv[3],
+        //?} else {
+        /*return new BlitRenderState(guiPipeline(pipeline), texture(from), new Matrix3x2f(), x0, y0, x1, y1, uv[0], uv[2], uv[1], uv[3],
+        *///?}
                 color, scissor, null);
     }
 
@@ -419,9 +438,22 @@ public final class Layers {
      * A quad for the filter pipelines: (x0, y0)–(x1, y1) in GUI px, sampling the source at (u0, v0)–(u1, v1), with
      * {@code amount} (the filter's) in {@code LineWidth}.
      */
-    private record FilterQuad(RenderPipeline pipeline, TextureSetup textureSetup, float x0, float y0, float x1, float y1,
+    //? if >=26.4 {
+    /*private static final Map<RenderPipeline, net.minecraft.client.gui.GuiPipeline> GUI_PIPELINES = new java.util.IdentityHashMap<>();
+
+    private static net.minecraft.client.gui.GuiPipeline guiPipeline(RenderPipeline pipeline) {
+        return GUI_PIPELINES.computeIfAbsent(pipeline, p -> net.minecraft.client.gui.GuiPipeline.of(() -> p));
+    }
+    *///?}
+
+    private record FilterQuad(RenderPipeline renderPipeline, TextureSetup textureSetup, float x0, float y0, float x1, float y1,
                               float u0, float v0, float u1, float v1, int color, float amount, ScreenRectangle bounds)
             implements GuiElementRenderState {
+        //? if <26.4 {
+        @Override public RenderPipeline pipeline() { return renderPipeline; }
+        //?} else {
+        /*@Override public net.minecraft.client.gui.GuiPipeline pipeline() { return guiPipeline(renderPipeline); }
+        *///?}
         @Override
         public @Nullable ScreenRectangle scissorArea() {
             return null;
@@ -503,7 +535,11 @@ public final class Layers {
             compiled = true;
             for (RenderPipeline p : all) {
                 //? if >=26.3 {
+                //? if <26.4 {
                 compiled &= RenderSystem.getCompiledPipelineNullable(p) != null;
+                //?} else {
+                /*compiled &= RenderSystem.getCompiledPipelineNullable(p, net.minecraft.client.renderer.RenderPassLayouts.COLOR_ONLY.subpass(0)) != null;
+                *///?}
                 //?} else
                 //compiled &= RenderSystem.getDevice().precompilePipeline(p).isValid();
             }

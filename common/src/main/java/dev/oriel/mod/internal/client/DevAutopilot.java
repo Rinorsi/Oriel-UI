@@ -55,6 +55,8 @@ import java.util.Deque;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Consumer;
 import java.util.function.IntPredicate;
 import java.util.function.Supplier;
@@ -273,6 +275,10 @@ public final class DevAutopilot {
         }
         if (ONLY.equals("reload")) {
             hotReload(mc);
+            return;
+        }
+        if (ONLY.equals("compat")) {
+            compatibility(mc);
             return;
         }
         if (ONLY.equals("text")) {
@@ -785,6 +791,61 @@ public final class DevAutopilot {
     }
 
     private static final String FOLDER = "oriel_autopilot";
+
+    /** A player resource reload must rebuild the open document, its folder texture and its rendered effects. */
+    private static void compatibility(Minecraft mc) {
+        Path dir = mc.gameDirectory.toPath().resolve("oriel-autopilot-compat");
+        shoot(mc, "compat_before_reload", () -> {
+            try {
+                Files.createDirectories(dir);
+                Files.writeString(dir.resolve("index.html"), """
+                        <style>
+                        body { margin: 20px; background: #19283a; color: white; }
+                        .clip { width: 110px; height: 54px; border-radius: 12px; overflow: hidden; filter: brightness(1.2); }
+                        img { width: 72px; height: 72px; }
+                        </style>
+                        <div class="clip"><img src="picture.png"></div>
+                        <input id="field" value="start">
+                        """);
+                try (InputStream in = mc.getResourceManager().getResource(Constants.id("icon.png")).orElseThrow().open()) {
+                    Files.write(dir.resolve("picture.png"), in.readAllBytes());
+                }
+            } catch (IOException e) {
+                throw new java.io.UncheckedIOException(e);
+            }
+            OrielPages.folder("oriel_compat", dir);
+            OrielScreens.open("oriel_compat:index.html");
+        });
+        record Reload(Document before, CompletableFuture<Void> completion) {}
+        var reload = new AtomicReference<Reload>();
+        steps.add(() -> {
+            var screen = (OrielScreen) McClient.screen();
+            reload.set(new Reload(screen.driver().document(), mc.reloadResourcePacks()));
+        });
+        until("compatibility resource reload completed", t -> reload.get() != null && reload.get().completion().isDone()
+                && !McClient.loadingOverlay(), 600, "compatibility resource reload timed out", true);
+        onPage("the page after resource reload", page -> {
+            Reload result = reload.get();
+            boolean completed = result != null && result.completion().isDone() && !McClient.loadingOverlay();
+            if (!completed) {
+                fail("the compatibility resource reload did not complete");
+                return;
+            }
+            result.completion().join();
+            var driver = ((OrielScreen) McClient.screen()).driver();
+            check(driver.document() != result.before() && driver.pageErrorCount() == 0,
+                    "resource reload rebuilt the page without errors", "resource reload did not rebuild a valid page");
+            boolean typed = page.click("#field") && page.key("End");
+            page.type(" 中文");
+            check(typed && page.eval("document.querySelector('#field').value").map(JsonElement::getAsString)
+                            .orElse("").equals("start 中文"),
+                    "mouse, key and character events reach the reloaded page",
+                    "mouse, key or character input failed after resource reload");
+        });
+        grab(mc, "compat_after_reload", 5);
+        shoot(mc, "compat_canvas", () -> McClient.setScreen(new CanvasTestScreen()));
+        forgeStation(mc);
+    }
 
     /**
      * {@link DocumentDriver#patch}: one field of a page's data changes in place, its binding and 'patch' listener see

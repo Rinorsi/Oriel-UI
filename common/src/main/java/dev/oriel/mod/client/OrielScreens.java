@@ -7,6 +7,11 @@ import com.google.gson.JsonObject;
 import dev.oriel.engine.host.Urls;
 import dev.oriel.mod.internal.Constants;
 import net.minecraft.client.Minecraft;
+//? if >=26.4 {
+/*import net.minecraft.client.core.registries.BuiltInClientRegistries;
+import net.minecraft.client.gui.screens.MenuScreens;
+import net.minecraft.core.registries.BuiltInRegistries;
+*///?}
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.AbstractContainerMenu;
@@ -54,6 +59,8 @@ public final class OrielScreens {
     }
 
     private static final List<ContainerBinding<?>> CONTAINERS = new ArrayList<>();
+    //? if >=26.4
+    //private static final Map<MenuType<?>, MenuScreens.ScreenConstructor<?, ?>> MENU_SCREENS = new HashMap<>();
     private static boolean containersRegistered;
     private static final Map<String, Consumer<DocumentDriver>> PAGE_HOOKS = new HashMap<>();
 
@@ -106,8 +113,26 @@ public final class OrielScreens {
         CONTAINERS.add(new ContainerBinding<>(type, url, data));
     }
 
+    //? if >=26.4 {
+    /*@org.jetbrains.annotations.ApiStatus.Internal
+    public static MenuScreens.@Nullable ScreenConstructor<?, ?> menuScreen(MenuType<?> type) {
+        return MENU_SCREENS.get(type);
+    }
+
+    private static <M extends AbstractContainerMenu> void bindMenu(ContainerBinding<M> binding) {
+        MenuType<M> type = binding.type().get();
+        MenuScreens.ScreenConstructor<M, OrielContainerScreen<M>> factory = binding::create;
+        var id = BuiltInRegistries.MENU.getKey(type);
+        if (BuiltInClientRegistries.MENU_SCREEN.getValue(id) != null || MENU_SCREENS.putIfAbsent(type, factory) != null) {
+            throw new IllegalStateException("Menu already has a screen: " + id);
+        }
+    }
+    *///?}
+
     /** Loader hook: the bindings to register as menu screens, once. */
     public static List<ContainerBinding<?>> takeContainers() {
+        //? if >=26.4
+        //if (!containersRegistered) CONTAINERS.forEach(OrielScreens::bindMenu);
         containersRegistered = true;
         return Collections.unmodifiableList(CONTAINERS);
     }

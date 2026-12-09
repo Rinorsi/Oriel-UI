@@ -32,7 +32,11 @@ public final class McText {
         Component text = component(json);
         if (text == null) return null;
         List<Host.TextRun> runs = new ArrayList<>();
+        //? if <26.4 {
         text.visit((style, part) -> {
+        //?} else {
+        /*text.visitWithoutResult((style, part) -> {
+        *///?}
             runs.add(new Host.TextRun(part, css(style)));
             return Optional.empty();
         }, Style.EMPTY);
@@ -55,7 +59,11 @@ public final class McText {
     public static List<Component> lines(Component text) {
         List<Component> lines = new ArrayList<>();
         MutableComponent[] line = {Component.empty()};
+        //? if <26.4 {
         text.visit((style, part) -> {
+        //?} else {
+        /*text.visitWithoutResult((style, part) -> {
+        *///?}
             int start = 0;
             for (int end; (end = part.indexOf('\n', start)) >= 0; start = end + 1) {
                 if (end > start) line[0].append(Component.literal(part.substring(start, end)).withStyle(style));

@@ -7,9 +7,9 @@ export function validateRebase(source, head, core, changelog) {
 }
 
 export function rebasePins(text, results, source) {
-  const targets = ['fabric','neoforge'].flatMap(loader => ['26.1.2','26.2','26.3'].map(mc => loader+'-'+mc));
+  const targets = ['fabric','neoforge'].flatMap(loader => ['26.1.2','26.2','26.3','26.4'].map(mc => loader+'-'+mc));
   if (results.length !== targets.length * 2 || new Set(results.map(r => r.minor)).size !== 1)
-    throw Error('Core rebase requires exactly six slim/full pairs from one minor');
+    throw Error('Core rebase requires exactly ' + targets.length + ' slim/full pairs from one minor');
   for (const target of targets) {
     const pair = results.filter(r => r.target === target);
     if (pair.length !== 2 || new Set(pair.map(r => r.variant)).size !== 2

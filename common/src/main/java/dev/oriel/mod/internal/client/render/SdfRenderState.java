@@ -83,7 +83,12 @@ public record SdfRenderState(Matrix3x2fc pose, SmoothShape shape, float edge, sh
         RuntimeException error = null;
         try {
             //? if >=26.3 {
+            //? if <26.4 {
             compiled = RenderSystem.getCompiledPipelineNullable(BOX) != null && RenderSystem.getCompiledPipelineNullable(SHADOW) != null;
+            //?} else {
+            /*var subpass = net.minecraft.client.renderer.RenderPassLayouts.COLOR_ONLY.subpass(0);
+            compiled = RenderSystem.getCompiledPipelineNullable(BOX, subpass) != null && RenderSystem.getCompiledPipelineNullable(SHADOW, subpass) != null;
+            *///?}
             //?} else {
             /*// 26.2's device keeps a pipeline that failed until resources reload, so asking again only helps after one.
             var device = RenderSystem.getDevice();
@@ -166,10 +171,20 @@ public record SdfRenderState(Matrix3x2fc pose, SmoothShape shape, float edge, sh
     }
     *///?}
 
+    //? if <26.4 {
     @Override
     public RenderPipeline pipeline() {
         return shape.shadow() ? SHADOW : BOX;
     }
+    //?} else {
+    /*private static final net.minecraft.client.gui.GuiPipeline BOX_GUI = net.minecraft.client.gui.GuiPipeline.of(() -> BOX);
+    private static final net.minecraft.client.gui.GuiPipeline SHADOW_GUI = net.minecraft.client.gui.GuiPipeline.of(() -> SHADOW);
+
+    @Override
+    public net.minecraft.client.gui.GuiPipeline pipeline() {
+        return shape.shadow() ? SHADOW_GUI : BOX_GUI;
+    }
+    *///?}
 
     @Override
     public TextureSetup textureSetup() {

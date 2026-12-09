@@ -89,22 +89,42 @@ public final class ForgeMenu extends AbstractContainerMenu {
         super(TYPE, id);
         owner = inventory.player;
         this.workstation = workstation;
+        //? if <26.4 {
         addSlot(new Slot(storage, INPUT, 0, 0) {
+        //?} else {
+        /*addSlot(new Slot(storage, INPUT, 0, 0, Slot.Section.INPUT) {
+        *///?}
             @Override public boolean mayPlace(ItemStack stack) {
                 return RECIPES.stream().anyMatch(r -> stack.is(r.input()));
             }
             @Override public int getMaxStackSize() { return 1; }
         });
+        //? if <26.4 {
         addSlot(new Slot(storage, MATERIAL, 0, 0) {
+        //?} else {
+        /*addSlot(new Slot(storage, MATERIAL, 0, 0, Slot.Section.SECOND_INPUT) {
+        *///?}
             @Override public boolean mayPlace(ItemStack stack) {
                 return RECIPES.stream().anyMatch(r -> stack.is(r.material()));
             }
         });
+        //? if <26.4 {
         addSlot(new Slot(storage, OUTPUT, 0, 0) {
+        //?} else {
+        /*addSlot(new Slot(storage, OUTPUT, 0, 0, Slot.Section.RESULT) {
+        *///?}
             @Override public boolean mayPlace(ItemStack stack) { return false; }
         });
+        //? if <26.4 {
         for (int slot = 9; slot < 36; slot++) addSlot(new Slot(inventory, slot, 0, 0));
+        //?} else {
+        /*for (int slot = 9; slot < 36; slot++) addSlot(new Slot(inventory, slot, 0, 0, Slot.Section.INVENTORY));
+        *///?}
+        //? if <26.4 {
         for (int slot = 0; slot < 9; slot++) addSlot(new Slot(inventory, slot, 0, 0));
+        //?} else {
+        /*for (int slot = 0; slot < 9; slot++) addSlot(new Slot(inventory, slot, 0, 0, Slot.Section.HOTBAR));
+        *///?}
         data.set(1, WORK_TICKS);
         addDataSlots(data);
     }

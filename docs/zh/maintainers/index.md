@@ -9,7 +9,7 @@
 | [维护与发布](maintenance.md) | 文档归属、版本规则、双变体构建、Maven、核心 pin 与发布检查 |
 | [架构与解析器](architecture.md) | 模块、一帧如何运行、HTML/CSS 解析与诊断 |
 | [构建与后端检查](building.md) | JDK/Gradle、依赖校验、许可边界、专服与帧耗时任务 |
-| [Minecraft 版本适配](versions.md) | 六目标配置、冒烟与新增版本 |
+| [Minecraft 版本适配](versions.md) | 八目标配置、冒烟与新增版本 |
 | [Minecraft 26.3 GUI API](minecraft-26.3.md) | 目标版本文字、实体、纹理、输入、容器与加载器钩子 |
 | [样式诊断](styles.md) | 选择器、层叠、属性解释与局部失效 |
 | [布局诊断](layout.md) | 块流、Flex/Grid、尺寸原因与几何快照 |

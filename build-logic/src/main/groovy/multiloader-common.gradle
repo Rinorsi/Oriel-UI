@@ -87,7 +87,7 @@ tasks.withType(JavaCompile).configureEach {
     // MC 26.3 ships JOML 1.10.9 with type annotations in Java 1.2 classfiles (major 46).
     // Keep every source lint fatal; only that third-party classfile category needs an explicit exception.
     // -PstrictExternalClassfiles reproduces the upstream warning instead of hiding the limitation.
-    if (minecraft_version.toString().startsWith('26.3') && !project.hasProperty('strictExternalClassfiles')) {
+    if (['26.3', '26.4'].contains(minecraft_version.toString()) && !project.hasProperty('strictExternalClassfiles')) {
         options.compilerArgs += ['-Xlint:-classfile']
     }
     // Line numbers for stack traces, no local variable tables: about 5% of the jar.

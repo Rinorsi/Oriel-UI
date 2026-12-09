@@ -33,13 +33,13 @@ C 和 D 的原理与完整例子见[服务端篇](server.md)。A/B 的本地消�
 
 模组 id 固定为 `oriel`。在你的 `neoforge.mods.toml` / `fabric.mod.json` 里声明为**必需依赖**；想把库打进自己的 jar，用 Jar-in-Jar（NeoForge 的 `jarJar`、Fabric 的 `include`）。多个模组都带了本库时，加载器须先满足全部消费者的版本约束，再选择一份可用版本；约束无交集应拒绝加载，不能保证总是选最新版。
 
-支持的组合：Minecraft 26.1.2 / 26.2 / 26.3，Fabric 与 NeoForge，Java 25。
+支持的组合：Minecraft 26.1.2 / 26.2 / 26.3 / 26.4，Fabric 与 NeoForge，Java 25。
 
 ### 依赖写法
 
 下游可外部依赖或嵌入瘦包，仓库 template/ 默认外部依赖。完整 Fabric include / NeoForge jarJar 与元数据片段见[分发指南](distribution.md#4-gradle-与加载器元数据)，不要仅更新元数据而遗漏实际工件。
 
-从 Maven 消费 0.15.0 瘦包，目标坐标为 dev.oriel:oriel-<loader>-<mc>:0.15.0。loader 工件自包含，transitive=false；common 只需类型时可 compileOnly 使用同游戏版本的 loader 工件。只有 jar 时见[最小 Fabric 工程](quickstart.md)。Maven 不发布完整版。
+从 Maven 消费 0.16.0 瘦包，目标坐标为 dev.oriel:oriel-<loader>-<mc>:0.16.0。loader 工件自包含，transitive=false；common 只需类型时可 compileOnly 使用同游戏版本的 loader 工件。只有 jar 时见[最小 Fabric 工程](quickstart.md)。Maven 不发布完整版。
 
 页面与客户端 API 在渲染线程使用，服务端 API 在服务器线程使用。服务端打开页面、推送会话或提供菜单时两端需要匹配 Oriel；纯客户端本地页面/HUD 不使用服务端会话，但下游注册与连接仍须按目标验收。详见[安装方向](distribution.md#服务端到底要不要装-oriel)。
 

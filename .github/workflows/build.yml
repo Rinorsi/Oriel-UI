@@ -45,7 +45,7 @@ jobs:
       # Full matrix, explicit root API/template/boundary gates, and both loaders' server tests.
       - run: |
           ./gradlew build :check -Poriel_slim --stacktrace
-          ./gradlew :neoforge:26.1:runGameTestServer --stacktrace
+          ./gradlew :neoforge:26.1:runGameTestServer :neoforge:26.4:runGameTestServer --stacktrace
 
       - name: Check all kit pages strictly in both languages
         run: |
@@ -54,8 +54,8 @@ jobs:
 
       # The example mods in template/, against this Oriel rather than the released one, so an API change can't
       # break them unnoticed.
-      - name: Compile downstream templates
-        run: ./gradlew templateCompile -Poriel_slim --stacktrace
+      - name: Package downstream templates with embedded Oriel
+        run: ./gradlew templateCompile -Poriel_slim -Poriel_template_embedded=true --stacktrace
 
       # Rebuild runtime jars with development implementations excluded before uploading artifacts.
       - name: Build and check release jars for all supported targets
@@ -64,24 +64,26 @@ jobs:
           set -euo pipefail
           tasks=()
           for loader in fabric neoforge; do
-            for version in 26.1 26.2 26.3; do
+            for version in 26.1 26.2 26.3 26.4; do
               tasks+=(":$loader:$version:jar")
             done
           done
+          ./gradlew "${tasks[@]}" -Poriel_slim --stacktrace
           ./gradlew "${tasks[@]}" -Poriel_release --stacktrace
           core_version=$(awk -F= '$1 == "version" {gsub(/\r/, "", $2); print $2}' gradle.properties)
           full_patch=$(awk -F= '$1 == "oriel_full_patch" {gsub(/\r/, "", $2); print $2}' gradle.properties)
           full_version="${core_version%.0}.${full_patch}"
+          jars=()
           for loader in fabric neoforge; do
-            for version in 26.1 26.2 26.3; do
-              mapfile -t jars < <(find "$loader/versions/$version/build/libs" -maxdepth 1 -type f -name "oriel-$loader-*-$full_version.jar")
-              if (( ${#jars[@]} != 1 )); then
-                echo "Expected one runtime jar for $loader:$version, got ${#jars[@]}" >&2
-                exit 1
-              fi
-              node tools/check-release.mjs "${jars[0]}"
+            for version in 26.1 26.2 26.3 26.4; do
+              mc=$version
+              if [[ $version == 26.1 ]]; then mc=26.1.2; fi
+              for release_version in "$core_version" "$full_version"; do
+                jars+=("$loader/versions/$version/build/libs/oriel-$loader-$mc-$release_version.jar")
+              done
             done
           done
+          node tools/check-release.mjs "${jars[@]}"
 
       - if: failure()
         uses: actions/upload-artifact@v5

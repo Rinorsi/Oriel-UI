@@ -48,9 +48,14 @@ public final class DevPointer {
      */
     public static void beforeScreenChange() {
         if (!owned || changed) return;
+        //? if <26.4 {
         MouseHandler mouse = Minecraft.getInstance().mouseHandler;
         x = mouse.xpos();
         y = mouse.ypos();
+        //?} else {
+        /*x = McClient.screenX(McClient.mouseX());
+        y = McClient.screenY(McClient.mouseY());
+        *///?}
         changed = true;
     }
 
@@ -66,6 +71,11 @@ public final class DevPointer {
             x = w.getScreenWidth() / 2.0;
             y = w.getScreenHeight() / 2.0;
         }
+        //? if <26.4 {
         if (mc.mouseHandler.xpos() != x || mc.mouseHandler.ypos() != y) McClient.moveMouse(x, y);
+        //?} else {
+        /*if (Math.abs(McClient.screenX(McClient.mouseX()) - x) > 0.01
+                || Math.abs(McClient.screenY(McClient.mouseY()) - y) > 0.01) McClient.moveMouse(x, y);
+        *///?}
     }
 }

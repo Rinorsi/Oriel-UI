@@ -17,10 +17,18 @@ import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenMouseEvents;
+//? if <26.4 {
 import net.minecraft.client.gui.screens.MenuScreens;
+//?} else {
+/*
+*///?}
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.server.packs.PackType;
+//? if <26.4 {
 import net.minecraft.world.inventory.AbstractContainerMenu;
+//?} else {
+/*
+*///?}
 import dev.oriel.mod.internal.client.render.GuiSceneRenderer;
 import dev.oriel.mod.internal.client.render.LayerRenderer;
 import dev.oriel.mod.internal.client.render.Layers;
@@ -54,12 +62,24 @@ public final class OrielFabricClient implements ClientModInitializer {
                     List.of(new GuiSceneRenderer(buffers), new LayerRenderer(buffers)));
         });
         *///?}
+        //? if <26.4 {
         HudElementRegistry.attachElementAfter(VanillaHudElements.TITLE_AND_SUBTITLE, Constants.id("hud"), OrielHud::extract);
+        //?} else {
+        /*HudElementRegistry.attachElementAfter(VanillaHudElements.TITLE_AND_SUBTITLE, Constants.id("hud"), g -> OrielHud.extract(g, Minecraft.getInstance().getDeltaTracker()));
+        *///?}
         // Interactive HUD overlays: drawn above every screen and given its pointer input first (per-screen events).
         ScreenEvents.AFTER_INIT.register((client, screen, width, height) -> {
+            //? if <26.4 {
             ScreenEvents.afterExtract(screen).register((s, g, mouseX, mouseY, a) -> OrielHud.extractAboveScreen(g, a));
+            //?} else {
+            /*ScreenEvents.afterExtract(screen).register((s, g) -> OrielHud.extractAboveScreen(g, g.partialTicks()));
+            *///?}
             // The dev tour's cursor, over everything: after the screen's tooltips and the overlays above it.
+            //? if <26.4 {
             if (DevFlags.TOUR) ScreenEvents.afterExtract(screen).register((s, g, mouseX, mouseY, a) -> TourCursor.extractAboveScreen(g));
+            //?} else {
+            /*if (DevFlags.TOUR) ScreenEvents.afterExtract(screen).register((s, g) -> TourCursor.extractAboveScreen(g));
+            *///?}
             ScreenMouseEvents.allowMouseClick(screen).register((s, e) -> !OrielHud.mouseClicked(e));
             ScreenMouseEvents.allowMouseRelease(screen).register((s, e) -> !OrielHud.mouseReleased(e));
             ScreenMouseEvents.allowMouseDrag(screen).register((s, e, dx, dy) -> !OrielHud.mouseDragged(e));
@@ -67,7 +87,11 @@ public final class OrielFabricClient implements ClientModInitializer {
         });
         // After every mod's client entrypoint has had the chance to call OrielScreens.registerContainer.
         ClientLifecycleEvents.CLIENT_STARTED.register(client -> {
+            //? if <26.4 {
             for (OrielScreens.ContainerBinding<?> b : OrielScreens.takeContainers()) registerMenuScreen(b);
+            //?} else {
+            /*OrielScreens.takeContainers();
+            *///?}
         });
         ResourceLoader.get(PackType.CLIENT_RESOURCES).registerReloadListener(Constants.id("documents"),
                 (ResourceManagerReloadListener) resources -> OrielClient.onResourceReload());
@@ -81,7 +105,11 @@ public final class OrielFabricClient implements ClientModInitializer {
                 ScreenEvents.remove(screen).register(s -> DevPointer.beforeScreenChange());
             });
         }
+        //? if <26.4 {
         if (DevFlags.TOUR) HudElementRegistry.addLast(Constants.id("tour_cursor"), TourCursor::extractHud);
+        //?} else {
+        /*if (DevFlags.TOUR) HudElementRegistry.addLast(Constants.id("tour_cursor"), g -> TourCursor.extractHud(g, Minecraft.getInstance().getDeltaTracker()));
+        *///?}
     }
 
     private static <T extends CustomPacketPayload> void register(OrielNetwork.Clientbound<T> c) {
@@ -89,7 +117,11 @@ public final class OrielFabricClient implements ClientModInitializer {
         ClientPlayNetworking.registerGlobalReceiver(c.type(), (payload, context) -> context.client().execute(() -> OrielClient.handle(payload)));
     }
 
+    //? if <26.4 {
     private static <M extends AbstractContainerMenu> void registerMenuScreen(OrielScreens.ContainerBinding<M> b) {
         MenuScreens.register(b.type().get(), b::create);
     }
+    //?} else {
+    /*
+    *///?}
 }

@@ -135,15 +135,27 @@ public final class KeyNames {
     public static @Nullable KeyEvent event(String key) {
         for (int scancode = 1; scancode < SDLScancode.SDL_SCANCODE_COUNT; scancode++) {
             int keycode = SDLKeyboard.SDL_GetKeyFromScancode(scancode, (short) 0, false);
+            //? if <26.4 {
             if (key.equals(key(scancode, keycode, false))) return new KeyEvent(scancode, keycode, 0);
+            //?} else {
+            /*if (key.equals(key(scancode, keycode, false))) return new KeyEvent(scancode, keycode, 0, false);
+            *///?}
+            //? if <26.4 {
             if (key.equals(key(scancode, keycode, true))) return new KeyEvent(scancode, keycode, InputConstants.MOD_SHIFT);
+            //?} else {
+            /*if (key.equals(key(scancode, keycode, true))) return new KeyEvent(scancode, keycode, InputConstants.MOD_SHIFT, false);
+            *///?}
         }
         return null;
     }
 
     /** Escape, with or without shift, as the keyboard sends it. */
     public static KeyEvent escape(boolean shift) {
+        //? if <26.4 {
         return new KeyEvent(InputConstants.KEY_ESCAPE, 0, shift ? InputConstants.MOD_SHIFT : 0);
+        //?} else {
+        /*return new KeyEvent(InputConstants.KEY_ESCAPE, 0, shift ? InputConstants.MOD_SHIFT : 0, false);
+        *///?}
     }
 
     public static Modifiers modifiers(int mods) {

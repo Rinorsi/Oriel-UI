@@ -133,7 +133,13 @@ public final class TourPointer {
         if (Double.isNaN(x) || mc.mouseHandler.isMouseGrabbed()) return;
         double sx = McClient.screenX(x), sy = McClient.screenY(y);
         MouseHandler mouse = mc.mouseHandler;
+        //? if <26.4 {
         if (mouse.xpos() != sx || mouse.ypos() != sy) mouse.onMove(mc.getWindow().handle(), sx, sy, 0, 0);
+        //?} else {
+        /*if (Math.abs(McClient.mouseX() - x) > 0.01 || Math.abs(McClient.mouseY() - y) > 0.01) {
+            mouse.onMove(mc.getWindow().handle(), sx, sy, 0, 0);
+        }
+        *///?}
         // Keeps the frame rate up: with no input for a minute, the game would drop to 30 fps.
         mc.getFramerateLimitTracker().onInputReceived();
     }
