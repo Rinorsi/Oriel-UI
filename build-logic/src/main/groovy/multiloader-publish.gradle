@@ -6,7 +6,7 @@ plugins {
 }
 
 // Uploads this loader and Minecraft version's jar to Modrinth and CurseForge: `./gradlew publishMods` from the root
-// makes six uploads to each site, one per jar (two loaders, three Minecraft versions). No release/tag workflow
+// makes one upload per loader and Minecraft version to each site. No release/tag workflow
 // is currently committed; publishing requires an explicitly authorized invocation. `-PpublishDryRun` (or PUBLISH_DRY_RUN=true) does everything
 // but upload: the files and what would be sent go to build/publishMods/ and the log.
 //
@@ -45,10 +45,14 @@ def required = { String key, String what ->
     }
 }
 
-// This version's section of CHANGELOG.md: from its "## <version>" heading up to the next "## " heading.
+// The changelog may give both distributions one heading.
 def changelogSection = providers.fileContents(rootProject.layout.projectDirectory.file('CHANGELOG.md')).asText.map { text ->
     def lines = text.readLines()
-    def start = lines.findIndexOf { it ==~ /##\s+\[?${java.util.regex.Pattern.quote(modVersion)}\]?(\s.*)?/ }
+    def escapedVersion = java.util.regex.Pattern.quote(modVersion)
+    def start = lines.findIndexOf {
+        it ==~ /##\s+\[?${escapedVersion}\]?(\s.*)?/ ||
+                it ==~ /##\s+\d+\.\d+\.0 slim \/ ${escapedVersion} full(\s.*)?/
+    }
     if (start < 0) throw new GradleException("CHANGELOG.md has no \"## $modVersion\" section.")
     def rest = lines.drop(start + 1)
     def end = rest.findIndexOf { it.startsWith('## ') }

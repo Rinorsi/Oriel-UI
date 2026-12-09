@@ -23,6 +23,15 @@ jobs:
           echo "ORIEL_RUN_DIR=$RUNNER_TEMP/oriel-runs" >> "$GITHUB_ENV"
           echo "ORIEL_TEST_TMP=$RUNNER_TEMP" >> "$GITHUB_ENV"
 
+      - name: Install pinned Minecraft 26.3 preview assets
+        shell: bash
+        run: |
+          jar="$RUNNER_TEMP/minecraft-26.3-client.jar"
+          curl --fail --silent --show-error --retry 3 --location \
+            https://piston-data.mojang.com/v1/objects/e877b6a07acd633fb3bb475002175cec036e7b87/client.jar -o "$jar"
+          echo "4508d006323f24fa02876310c192d739af56516eb259000ac50f0909a68c9a2d  $jar" | sha256sum -c -
+          echo "ORIEL_MC_JAR=$jar" >> "$GITHUB_ENV"
+
       # All supported game targets and the API signature inspector use Java 25.
       - uses: actions/setup-java@v5
         with:
@@ -32,7 +41,7 @@ jobs:
       # Caches Gradle, the Minecraft artifacts and the pinned Rhino source archive (in the Gradle user home).
       - uses: gradle/actions/setup-gradle@v5
 
-      - uses: actions/setup-node@v5
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
 
@@ -44,18 +53,18 @@ jobs:
 
       # Full matrix, explicit root API/template/boundary gates, and both loaders' server tests.
       - run: |
-          ./gradlew build :check -Poriel_slim --stacktrace
-          ./gradlew :neoforge:26.1:runGameTestServer :neoforge:26.4:runGameTestServer --stacktrace
+          ./gradlew build :check -Poriel_slim --warning-mode all --stacktrace
+          ./gradlew :neoforge:26.1:runGameTestServer :neoforge:26.4:runGameTestServer --warning-mode all --stacktrace
 
       - name: Check all kit pages strictly in both languages
         run: |
-          ./gradlew :preview:checkUi -PuiStrict --stacktrace
-          ./gradlew :preview:checkUi -PuiStrict -Plang=en_us --stacktrace
+          ./gradlew :preview:checkUi -PuiStrict --warning-mode all --stacktrace
+          ./gradlew :preview:checkUi -PuiStrict -Plang=en_us --warning-mode all --stacktrace
 
       # The example mods in template/, against this Oriel rather than the released one, so an API change can't
       # break them unnoticed.
       - name: Package downstream templates with embedded Oriel
-        run: ./gradlew templateCompile -Poriel_slim -Poriel_template_embedded=true --stacktrace
+        run: ./gradlew templateCompile -Poriel_slim -Poriel_template_embedded=true --warning-mode all --stacktrace
 
       # Rebuild runtime jars with development implementations excluded before uploading artifacts.
       - name: Build and check release jars for all supported targets
@@ -68,8 +77,8 @@ jobs:
               tasks+=(":$loader:$version:jar")
             done
           done
-          ./gradlew "${tasks[@]}" -Poriel_slim --stacktrace
-          ./gradlew "${tasks[@]}" -Poriel_release --stacktrace
+          ./gradlew "${tasks[@]}" -Poriel_slim --warning-mode all --stacktrace
+          ./gradlew "${tasks[@]}" -Poriel_release --warning-mode all --stacktrace
           core_version=$(awk -F= '$1 == "version" {gsub(/\r/, "", $2); print $2}' gradle.properties)
           full_patch=$(awk -F= '$1 == "oriel_full_patch" {gsub(/\r/, "", $2); print $2}' gradle.properties)
           full_version="${core_version%.0}.${full_patch}"
@@ -86,13 +95,13 @@ jobs:
           node tools/check-release.mjs "${jars[@]}"
 
       - if: failure()
-        uses: actions/upload-artifact@v5
+        uses: actions/upload-artifact@v7
         with:
           name: test-reports
           path: '**/build/reports/tests/'
           if-no-files-found: ignore
 
-      - uses: actions/upload-artifact@v5
+      - uses: actions/upload-artifact@v7
         with:
           name: jars
           path: |

@@ -7,7 +7,7 @@
 - Render 26.4 water, lava and waterlogged scene blocks at their scene positions. Preserve native container gestures and keyboard focus as visible slots move, and skip unavailable slots in navigation.
 - Build and audit both distribution variants across all eight targets. The downstream templates target 26.4 and use the 0.16 dependency range in both external and embedded modes.
 
-## 0.15.0 (unreleased)
+## 0.15.0 (slim, released with 0.15.1 on 2026-11-11)
 
 - Add opt-in paint-only UTF-16 color ranges and line numbers to native textareas, retaining their single text model, caret, selection, clipboard, undo and IME composition.
 - Support textarea `wrap=off` with native horizontal scrolling and caret visibility. Existing consumers keep their defaults.
