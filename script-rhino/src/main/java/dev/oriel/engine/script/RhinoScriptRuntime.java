@@ -15,12 +15,12 @@ import dev.oriel.shadow.rhino.Scriptable;
 import dev.oriel.shadow.rhino.ScriptableObject;
 import dev.oriel.shadow.rhino.Undefined;
 
-import java.util.LinkedHashMap;
-import java.util.Map;
 import java.lang.ref.SoftReference;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.HexFormat;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.function.Function;
 import java.util.function.Supplier;
 
@@ -46,8 +46,10 @@ final class RhinoScriptRuntime implements ScriptRuntime {
     private static final int SCRIPT_CACHE_ENTRIES = 96;
     private static final int SCRIPT_CACHE_CHARS = 3 * 1024 * 1024;
     private static final int SCRIPT_CACHE_MAX_SOURCE = 1024 * 1024;
+    private static final int SCRIPT_CACHE_MAX_HEAP_PERCENT = 70;
     // Rhino's compileString produces a scope-free Script. Functions created in a global must stay per document.
     private static final LinkedHashMap<ScriptSource, CachedScript> SCRIPTS = new LinkedHashMap<>(16, 0.75f, true);
+    private static String cachedPage;
     private static int cachedChars;
 
     private record ScriptSource(String name, String digest, int length) {}
@@ -123,7 +125,7 @@ final class RhinoScriptRuntime implements ScriptRuntime {
             long compile = PageOpenTiming.start();
             Script script = compile(what.get(), source, () -> {
                 if (!CACHE_ENABLED || json || source.length() > SCRIPT_CACHE_MAX_SOURCE) return cx.compileString(source, sourceName, 1, null);
-                return compiledScript(cx, sourceName, source);
+                return compiledScript(cx, sourceName, source, document.url(), limits.heapLimitPercent());
             });
             PageOpenTiming.end(compile, "rhino-compile", sourceName);
             if (script == null) return null;
@@ -134,15 +136,18 @@ final class RhinoScriptRuntime implements ScriptRuntime {
         });
     }
 
-    private static Script compiledScript(Context cx, String name, String source) {
+    private static Script compiledScript(Context cx, String name, String source, String page, int heapLimitPercent) {
+        int cacheHeapLimit = Math.min(SCRIPT_CACHE_MAX_HEAP_PERCENT, heapLimitPercent - 10);
+        if (!prepareCache(page, cacheHeapLimit)) return cx.compileString(source, name, 1, null);
         ScriptSource key = new ScriptSource(name, digest(source), source.length());
         synchronized (SCRIPTS) {
-            CachedScript entry = SCRIPTS.get(key);
+            CachedScript entry = page.equals(cachedPage) ? SCRIPTS.get(key) : null;
             Script cached = entry == null ? null : entry.script().get();
             if (cached != null) return cached;
         }
         Script compiled = cx.compileString(source, name, 1, null);
         synchronized (SCRIPTS) {
+            if (!page.equals(cachedPage)) return compiled;
             CachedScript entry = SCRIPTS.get(key);
             Script cached = entry == null ? null : entry.script().get();
             if (cached != null) return cached;
@@ -153,6 +158,21 @@ final class RhinoScriptRuntime implements ScriptRuntime {
             }
         }
         return compiled;
+    }
+
+    private static boolean prepareCache(String page, int heapLimitPercent) {
+        // Account for allocation between collections as well as the sandbox's post-collection measurement.
+        Runtime runtime = Runtime.getRuntime();
+        long used = runtime.totalMemory() - runtime.freeMemory();
+        boolean available = used * 100 < runtime.maxMemory() * heapLimitPercent;
+        synchronized (SCRIPTS) {
+            if (!available || !page.equals(cachedPage)) {
+                SCRIPTS.clear();
+                cachedChars = 0;
+                cachedPage = available ? page : null;
+            }
+        }
+        return available;
     }
 
     private static String digest(String source) {
