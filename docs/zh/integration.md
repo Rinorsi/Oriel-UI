@@ -39,7 +39,7 @@ C 和 D 的原理与完整例子见[服务端篇](server.md)。A/B 的本地消�
 
 下游可外部依赖或嵌入瘦包，仓库 template/ 默认外部依赖。完整 Fabric include / NeoForge jarJar 与元数据片段见[分发指南](distribution.md#4-gradle-与加载器元数据)，不要仅更新元数据而遗漏实际工件。
 
-从 Maven 消费 0.16.0 瘦包，目标坐标为 dev.oriel:oriel-<loader>-<mc>:0.16.0。loader 工件自包含，transitive=false；common 只需类型时可 compileOnly 使用同游戏版本的 loader 工件。只有 jar 时见[最小 Fabric 工程](quickstart.md)。Maven 不发布完整版。
+从 Maven 消费 0.17.0 瘦包，目标坐标为 dev.oriel:oriel-<loader>-<mc>:0.17.0。loader 工件自包含，transitive=false；common 只需类型时可 compileOnly 使用同游戏版本的 loader 工件。只有 jar 时见[最小 Fabric 工程](quickstart.md)。Maven 不发布完整版。
 
 页面与客户端 API 在渲染线程使用，服务端 API 在服务器线程使用。服务端打开页面、推送会话或提供菜单时两端需要匹配 Oriel；纯客户端本地页面/HUD 不使用服务端会话，但下游注册与连接仍须按目标验收。详见[安装方向](distribution.md#服务端到底要不要装-oriel)。
 

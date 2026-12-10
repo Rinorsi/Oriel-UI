@@ -294,7 +294,10 @@ public final class McGui {
         //? if <26.4 {
         g.setTooltipForNextFrame(font, lines, stack.getTooltipImage(), x, y, stack.get(DataComponents.TOOLTIP_STYLE), true);
         //?} else {
-        /*g.setTooltipForNextFrame(font, lines, stack.getTooltipImage(), x, y, stack.get(DataComponents.TOOLTIP_STYLE));
+        /*var layout = dev.oriel.mod.internal.client.replaced.ItemTooltips.layout(Minecraft.getInstance(), lines, stack);
+        g.setTooltipForNextFrame(font, layout.lines(), stack.getTooltipImage(),
+                net.minecraft.client.gui.screens.inventory.tooltip.DefaultTooltipPositioner.INSTANCE, x, y, false,
+                stack.get(DataComponents.TOOLTIP_STYLE), layout.titleLines());
         *///?}
         //?} else {
         /*g.setTooltipForNextFrame(font, lines.stream().map(Component::getVisualOrderText).toList(), stack.getTooltipImage(),

@@ -1,6 +1,12 @@
 # Changelog
 
-## 0.16.0 slim / 0.16.1 full (unreleased)
+## 0.17.0 slim / 0.17.1 full (unreleased)
+
+- Use serializable server command arguments on Minecraft 26.4. Respect the native item tooltip split-lines option, including long titles, multiline descriptions and tooltips with additional page text.
+- Let offline preview select the Minecraft assets version. Keep 26.3 as the default snapshot profile.
+- Warm up the page engine and GUI pipelines after joining a world. Reuse bounded, scope-free compiled scripts when their source and origin match, while still running them in a fresh scope per page.
+
+## 0.16.0 slim / 0.16.1 full (2026-12-09)
 
 - Add Minecraft 26.4 on Fabric Loader 0.20.1 with Fabric API 0.169.2+26.4 and NeoForge 26.4.0.0-beta. Keep Minecraft 26.1.2, 26.2 and 26.3 on both loaders.
 - Adapt GUI pipelines, offscreen layer clipping, dynamic textures, container slots and client input to 26.4. The development compatibility scenario exercises resource reload, page input, canvas rendering and a live container.

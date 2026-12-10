@@ -1,6 +1,6 @@
 # Oriel UI 开发手册
 
-本手册对应 **Oriel 0.16**：瘦包 `0.16.0`、完整版 `0.16.1`，Minecraft 26.1.2 / 26.2 / 26.3 / 26.4，Fabric / NeoForge，Java 25。依赖和打包规则只在[分发指南](distribution.md)维护；版本历史见[更新记录](../../CHANGELOG.md)。
+本手册对应 **Oriel 0.17**：瘦包 `0.17.0`、完整版 `0.17.1`，Minecraft 26.1.2 / 26.2 / 26.3 / 26.4，Fabric / NeoForge，Java 25。依赖和打包规则只在[分发指南](distribution.md)维护；版本历史见[更新记录](../../CHANGELOG.md)。
 
 Oriel 用 HTML/CSS 描述 Minecraft 界面，用受限 JavaScript 或 Java 接交互。它提供界面引擎和组件，业务逻辑由下游实现；不保证任意网页都能直接运行。
 

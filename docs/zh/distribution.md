@@ -2,7 +2,7 @@
 
 [手册首页](index.md) · [接入代码](integration.md) · [维护与发布](maintainers/maintenance.md)
 
-本页统一维护 **Oriel 0.16** 的分发合同。瘦包 **0.16.0**、完整版 **0.16.1**，mod id 均为 oriel；下游范围为 Fabric >=0.16.0 <0.17.0、NeoForge [0.16.0,0.17.0)。选择与实际 Minecraft 26.1.2 / 26.2 / 26.3 / 26.4 和 Fabric / NeoForge 对应的工件，使用 Java 25。
+本页统一维护 **Oriel 0.17** 的分发合同。瘦包 **0.17.0**、完整版 **0.17.1**，mod id 均为 oriel；下游范围为 Fabric >=0.17.0 <0.18.0、NeoForge [0.17.0,0.18.0)。选择与实际 Minecraft 26.1.2 / 26.2 / 26.3 / 26.4 和 Fabric / NeoForge 对应的工件，使用 Java 25。
 
 ## 1. 两种分发方式
 
@@ -21,9 +21,9 @@
 
 **服务端是否安装 Oriel 取决于下游能力。** 本地页面/HUD 不使用服务端会话；服务端打开页面、推送数据或提供菜单需要服务端库，详见[安装方向](#服务端到底要不要装-oriel)。
 
-互转时保留自己的 mod id、页面命名空间和业务代码，Oriel 的 mod id 仍为 `oriel`、API 不变。两加载器元数据始终声明同 minor 必需依赖：Fabric `>=0.16.0 <0.17.0`，NeoForge `[0.16.0,0.17.0)`。模板只需切换构建属性和发布平台依赖声明：
+互转时保留自己的 mod id、页面命名空间和业务代码，Oriel 的 mod id 仍为 `oriel`、API 不变。两加载器元数据始终声明同 minor 必需依赖：Fabric `>=0.17.0 <0.18.0`，NeoForge `[0.17.0,0.18.0)`。模板只需切换构建属性和发布平台依赖声明：
 
-1. **外部 → 嵌入**：`-PorielEmbedded=true`，Fabric 启用 include、NeoForge 启用 jarJar，嵌入 Maven 的瘦包 `0.16.0`；发布平台取消独立 Oriel 的必需下载声明。玩家不必再单独安装 Oriel；若已经安装同范围完整版，它可继续参与加载器选择，其他模组需要它时应保留。
+1. **外部 → 嵌入**：`-PorielEmbedded=true`，Fabric 启用 include、NeoForge 启用 jarJar，嵌入 Maven 的瘦包 `0.17.0`；发布平台取消独立 Oriel 的必需下载声明。玩家不必再单独安装 Oriel；若已经安装同范围完整版，它可继续参与加载器选择，其他模组需要它时应保留。
 2. **嵌入 → 外部**：`-PorielEmbedded=false`（模板默认），移除嵌套、保留编译依赖及内部必需范围；发布平台声明 Oriel 必需。玩家及需要库的服务器必须安装独立 Oriel。
 3. 两模式输出同名 jar，分别保存并检查成品的嵌套列表。编译依赖固定为瘦包，不将完整版放进 Maven。`jijAcceptance` 是测试专用，不用于下游正常发布。
 
@@ -63,7 +63,7 @@ Fabric：按 [fabric.mod.json 规范](https://wiki.fabricmc.net/documentation:fa
 {
   "environment": "client",
   "entrypoints": { "client": ["dev.example.MyClient"] },
-  "depends": { "oriel": ">=0.16.0 <0.17.0" }
+  "depends": { "oriel": ">=0.17.0 <0.18.0" }
 }
 ```
 
@@ -73,7 +73,7 @@ NeoForge：按 [Mod Files 文档](https://docs.neoforged.net/docs/gettingstarted
 [[dependencies.mymod]]
 modId = "oriel"
 type = "required"
-versionRange = "[0.16.0,0.17.0)"
+versionRange = "[0.17.0,0.18.0)"
 ordering = "NONE"
 side = "CLIENT"
 ```
@@ -97,12 +97,12 @@ side = "CLIENT"
 
 遵循以下版本规则：
 
-- 核心每次有任何改动，包括小 bug 修复，都提升 minor，例如 `0.15 → 0.16`。瘦包版本永远为 `X.Y.0`。
-- 完整版为 `X.Y.N`，`N ≥ 1`。只改参考内容时只发完整版，例如 `0.16.1 → 0.16.2`；不得夹带核心改动。
+- 核心每次有任何改动，包括小 bug 修复，都提升 minor，例如 `0.16 → 0.17`。瘦包版本永远为 `X.Y.0`。
+- 完整版为 `X.Y.N`，`N ≥ 1`。只改参考内容时只发完整版，例如 `0.17.1 → 0.17.2`；不得夹带核心改动。
 - **为什么同 minor 完整版更高？** 两者使用同一个 `oriel` id；当加载器在满足全部消费者约束后采用较高版本时，会选择包含参考内容的完整版。同 minor 内核心必须相同，因此增加参考内容不应改变核心合同。实际混装选择仍以加载器实测为准，不是“任意条件都选最新版”的保证。
 - 版本单一来源为仓库根 `gradle.properties` 的核心 `X.Y.0` 和 `oriel_full_patch`（≥1），不在两处分别手写版本。`-Poriel_slim` 构建瘦包，不加则构建完整版；文件名里的版本不同，互不覆盖。
 - Maven 坐标不加变体分类器：`dev.oriel:oriel-<loader>-<mc>:X.Y.0`，**只发布瘦包**。完整版 `X.Y.N` 只作为 jar 分发到 Modrinth / CurseForge / dist，不进入 Maven，包括 MavenLocal 和模板私有仓库。同坐标的更高完整版若进入 Maven，下游范围解析可能选中它而误嵌约 24 MB 参考内容。
-- 下游声明同 minor 范围：Fabric `>=0.16.0 <0.17.0`，NeoForge `[0.16.0,0.17.0)`，两种变体均满足。跨 minor 后重新编译并验证下游，不仅放宽范围。
+- 下游声明同 minor 范围：Fabric `>=0.17.0 <0.18.0`，NeoForge `[0.17.0,0.18.0)`，两种变体均满足。跨 minor 后重新编译并验证下游，不仅放宽范围。
 
 ## 3. 下游应依赖什么
 
@@ -114,9 +114,9 @@ side = "CLIENT"
 
 ## 4. Gradle 与加载器元数据
 
-以下为 **当前配方**，适用 Groovy DSL、Java 25、Minecraft 26.1.2 / 26.2 / 26.3 / 26.4；坐标必须匹配实际加载器和游戏版本。仓库模板默认 `orielEmbedded=false`（外部必需依赖）：玩家可单独更新官方库，下游 jar 较小。构建模板时加 `-PorielEmbedded=true` 嵌入瘦包 `0.16.0`，加 `-PorielEmbedded=false` 切回外部；两种模式的模组元数据均保留必需依赖范围。开关仅接受 `true/false`，嵌入模式拒绝非瘦包版本。`jijAcceptance` 为验收专用，优先于开关：只用 compileOnly，实际运行从测试准备的 mods 目录加载父 jar。复制工程和游戏验证须单独执行。
+以下为 **当前配方**，适用 Groovy DSL、Java 25、Minecraft 26.1.2 / 26.2 / 26.3 / 26.4；坐标必须匹配实际加载器和游戏版本。仓库模板默认 `orielEmbedded=false`（外部必需依赖）：玩家可单独更新官方库，下游 jar 较小。构建模板时加 `-PorielEmbedded=true` 嵌入瘦包 `0.17.0`，加 `-PorielEmbedded=false` 切回外部；两种模式的模组元数据均保留必需依赖范围。开关仅接受 `true/false`，嵌入模式拒绝非瘦包版本。`jijAcceptance` 为验收专用，优先于开关：只用 compileOnly，实际运行从测试准备的 mods 目录加载父 jar。复制工程和游戏验证须单独执行。
 
-取得对应工件并放入自己的 Maven 仓库，或在 Oriel 仓库执行 `./gradlew publishToMavenLocal -Poriel_slim` 发布瘦包 `0.16.0`，然后使用 `mavenLocal()`。**不带 `-Poriel_slim` 的任何 Maven 发布都会在任务执行前报错**，包括 `publish`、`-Poriel_maven_dir` 对应发布任务、`publishToMavenLocal` 和 `templateCompile` 的私有仓库。模板默认构建 26.4 外部依赖包，使用 `./gradlew templateCompile -Poriel_slim`；加 `-Poriel_template_embedded=true` 检查嵌入模式；聚合 `check` 包含模板门禁，也须带此属性。
+取得对应工件并放入自己的 Maven 仓库，或在 Oriel 仓库执行 `./gradlew publishToMavenLocal -Poriel_slim` 发布瘦包 `0.17.0`，然后使用 `mavenLocal()`。**不带 `-Poriel_slim` 的任何 Maven 发布都会在任务执行前报错**，包括 `publish`、`-Poriel_maven_dir` 对应发布任务、`publishToMavenLocal` 和 `templateCompile` 的私有仓库。模板默认构建 26.4 外部依赖包，使用 `./gradlew templateCompile -Poriel_slim`；加 `-Poriel_template_embedded=true` 检查嵌入模式；聚合 `check` 包含模板门禁，也须带此属性。
 
 下游编译依赖固定为 `X.Y.0`，嵌入解析可使用严格同 minor 范围加 `prefer(X.Y.0)`，**不要依赖完整版**。模板在解析后还核对实际内嵌版本，若旧镜像或额外约束将版本提升为 full 就明确失败；prefer 只是偏好，不是绝对锁定。复制出去的[模板](../../template/README.md)按相同原则获取依赖。
 
@@ -125,23 +125,23 @@ side = "CLIENT"
 ```groovy
 repositories { mavenLocal() }
 dependencies {
-    implementation("dev.oriel:oriel-fabric-26.4:0.16.0") { transitive = false }
+    implementation("dev.oriel:oriel-fabric-26.4:0.17.0") { transitive = false }
     include("dev.oriel:oriel-fabric-26.4") {
         transitive = false
         version {
-            strictly("[0.16.0,0.17.0)")
-            prefer("0.16.0")
+            strictly("[0.17.0,0.18.0)")
+            prefer("0.17.0")
         }
     }
 }
 ```
 
-Loom 负责生成嵌套 jar 列表，不手填不存在的内部路径。Fabric 的 include 是独立解析配置，不能只依赖 implementation 的版本约束；模板为 include 单独设置严格范围/瘦包优先值，并在解析后拒绝非 `0.16.0` 的 Oriel。NeoForge jarJar 同样核验实际版本。直接固定 `X.Y.0` 也可，不使用动态最新版。自己的 `fabric.mod.json` 将以下字段合并到现有 `depends`，不要覆盖 Minecraft、Fabric API 等其他依赖：
+Loom 负责生成嵌套 jar 列表，不手填不存在的内部路径。Fabric 的 include 是独立解析配置，不能只依赖 implementation 的版本约束；模板为 include 单独设置严格范围/瘦包优先值，并在解析后拒绝非 `0.17.0` 的 Oriel。NeoForge jarJar 同样核验实际版本。直接固定 `X.Y.0` 也可，不使用动态最新版。自己的 `fabric.mod.json` 将以下字段合并到现有 `depends`，不要覆盖 Minecraft、Fabric API 等其他依赖：
 
 ```json
 {
   "depends": {
-    "oriel": ">=0.16.0 <0.17.0"
+    "oriel": ">=0.17.0 <0.18.0"
   }
 }
 ```
@@ -153,12 +153,12 @@ ModDevGradle 的嵌套依赖同时表达兼容范围与优先打包版本，避�
 ```groovy
 repositories { mavenLocal() }
 dependencies {
-    implementation("dev.oriel:oriel-neoforge-26.4:0.16.0") { transitive = false }
+    implementation("dev.oriel:oriel-neoforge-26.4:0.17.0") { transitive = false }
     jarJar("dev.oriel:oriel-neoforge-26.4") {
         transitive = false
         version {
-            strictly("[0.16.0,0.17.0)")
-            prefer("0.16.0")
+            strictly("[0.17.0,0.18.0)")
+            prefer("0.17.0")
         }
     }
 }
@@ -170,7 +170,7 @@ dependencies {
 [[dependencies.mymod]]
 modId = "oriel"
 type = "required"
-versionRange = "[0.16.0,0.17.0)"
+versionRange = "[0.17.0,0.18.0)"
 ordering = "NONE"
 side = "BOTH"
 ```
@@ -184,8 +184,8 @@ side = "BOTH"
 ```groovy
 repositories { mavenLocal() }
 dependencies {
-    implementation("dev.oriel:oriel-fabric-26.4:0.16.0") { transitive = false }
-    // NeoForge 工程改用 dev.oriel:oriel-neoforge-26.4:0.16.0
+    implementation("dev.oriel:oriel-fabric-26.4:0.17.0") { transitive = false }
+    // NeoForge 工程改用 dev.oriel:oriel-neoforge-26.4:0.17.0
 }
 ```
 
@@ -216,7 +216,7 @@ Fabric / NeoForge 元数据仍使用上面的必需依赖范围，并在发布�
 
 ### 已测边界
 
-0.15 曾完成六目标双变体构建、核心配对、公共 API、带 pin 发行与 fresh Maven 检查。0.16 的目标矩阵见[版本适配](maintainers/versions.md)。OS 输入法候选窗、完整 GUI 比例/窗口/字重组合和下游业务仍须逐目标验收。逐场景日志和历史验收留在仓库外。
+0.15 曾完成六目标双变体构建、核心配对、公共 API、带 pin 发行与 fresh Maven 检查。0.17 的目标矩阵见[版本适配](maintainers/versions.md)。OS 输入法候选窗、完整 GUI 比例/窗口/字重组合和下游业务仍须逐目标验收。逐场景日志和历史验收留在仓库外。
 
 ## 6. 发布前检查清单
 

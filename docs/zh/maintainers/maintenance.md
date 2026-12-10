@@ -6,7 +6,7 @@
 
 ## 适用基准与事实等级
 
-本手册对应当前 0.16 源码。下游用法以主目录的制作、接入和参数页为准；构建、实现诊断和发布流程放在 maintainers/。版本与依赖单一来源是[分发指南](../distribution.md)，历史变化只保留在[CHANGELOG](../../../CHANGELOG.md)。逐次验收、进度、日志和个人协作规则不进入公开手册。
+本手册对应当前 0.17 源码。下游用法以主目录的制作、接入和参数页为准；构建、实现诊断和发布流程放在 maintainers/。版本与依赖单一来源是[分发指南](../distribution.md)，历史变化只保留在[CHANGELOG](../../../CHANGELOG.md)。逐次验收、进度、日志和个人协作规则不进入公开手册。
 
 | 标记 | 允许表达的结论 |
 |---|---|
@@ -83,9 +83,9 @@ export ORIEL_LOG_DIR='/absolute/workspace/daily/YYYY-MM-DD/logs/release'
 # 从待发布工作树执行；26.1 项目对应 Minecraft 26.1.2
 bash "$ORIEL_GWS" "$PWD" :fabric:26.1:assemble :fabric:26.2:assemble :fabric:26.3:assemble :fabric:26.4:assemble :neoforge:26.1:assemble :neoforge:26.2:assemble :neoforge:26.3:assemble :neoforge:26.4:assemble -Poriel_slim
 bash "$ORIEL_GWS" "$PWD" :fabric:26.1:assemble :fabric:26.2:assemble :fabric:26.3:assemble :fabric:26.4:assemble :neoforge:26.1:assemble :neoforge:26.2:assemble :neoforge:26.3:assemble :neoforge:26.4:assemble -Poriel_release
-# 以下通配符只选择 0.16 十六个运行包；升 minor 时同步改版本
-node tools/check-release.mjs fabric/versions/*/build/libs/oriel-*-0.16.[01].jar neoforge/versions/*/build/libs/oriel-*-0.16.[01].jar --record-core
-node tools/check-release.mjs fabric/versions/*/build/libs/oriel-*-0.16.[01].jar neoforge/versions/*/build/libs/oriel-*-0.16.[01].jar
+# 以下通配符只选择 0.17 十六个运行包；升 minor 时同步改版本
+node tools/check-release.mjs fabric/versions/*/build/libs/oriel-*-0.17.[01].jar neoforge/versions/*/build/libs/oriel-*-0.17.[01].jar --record-core
+node tools/check-release.mjs fabric/versions/*/build/libs/oriel-*-0.17.[01].jar neoforge/versions/*/build/libs/oriel-*-0.17.[01].jar
 ```
 
 `--record-core` 用于首次冻结新 minor，每个目标必须同时给 slim/full 且核心哈希一致；写入受控文件 `tools/release/core-hash.properties`，键为 `<major>.<minor>.<loader>-<mc>`。**已有 pin 不同，即使带 `--record-core` 也拒绝**。已发布 minor 必须升级。

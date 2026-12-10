@@ -1,6 +1,7 @@
 package dev.oriel.engine.dom;
 
 import dev.oriel.engine.Limits;
+import dev.oriel.engine.diag.PageOpenTiming;
 import dev.oriel.engine.anim.AnimationEngine;
 import dev.oriel.engine.css.Selectors;
 import dev.oriel.engine.css.StyleEngine;
@@ -143,10 +144,16 @@ public final class Document extends Node {
      * back stopped ({@link #error()}).
      */
     public static Document parse(Host host, String url, String html, String initialData, Viewport viewport) {
+        long construct = PageOpenTiming.start();
         Document doc = new Document(host, url, initialData, viewport);
+        PageOpenTiming.end(construct, "document-construct", url);
         doc.run(() -> {
+            long parse = PageOpenTiming.start();
             HtmlParser.parseInto(doc, html);
+            PageOpenTiming.end(parse, "html-parse", url);
+            long load = PageOpenTiming.start();
             doc.load();
+            PageOpenTiming.end(load, "document-load", url);
         });
         return doc;
     }
@@ -283,7 +290,9 @@ public final class Document extends Node {
         messages.bind(this);
         messages.refresh();
         ElementExpansion.load(this);
+        long runtime = PageOpenTiming.start();
         scripts = host.createScriptRuntime(this);
+        PageOpenTiming.end(runtime, "script-runtime", url);
         if (scripts != null && initialData != null) scripts.receive("data", initialData);
         for (Element script : getElementsByTagName("script")) runScript(script);
         if (scripts != null) scripts.documentLoaded();

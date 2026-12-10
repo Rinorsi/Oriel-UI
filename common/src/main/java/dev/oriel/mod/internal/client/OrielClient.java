@@ -111,11 +111,13 @@ public final class OrielClient {
         FolderTextures.clear();
         OrielPages.checkPacks();
         McGui.reloadShapes();
+        ClientWarmup.reload();
         DocumentDriver.reloadAll();
     }
 
     /** Called by the loaders at the end of every client tick. */
     public static void tick() {
+        ClientWarmup.tick(Minecraft.getInstance());
         NestedNoticeClient.tick();
         OrielKeys.tick();
         if (dev.oriel.kit.ReferenceContent.available() && ServerProbeClient.ENABLED) ServerProbeClient.tick();

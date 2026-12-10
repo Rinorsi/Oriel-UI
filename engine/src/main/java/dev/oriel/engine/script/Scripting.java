@@ -7,13 +7,20 @@ import java.util.function.Function;
 
 /** Script runtimes for hosts: {@code createScriptRuntime(doc)} returns {@code Scripting.rhino().apply(doc)}. */
 public final class Scripting {
+    private static Function<Document, ScriptRuntime> rhinoRuntime;
+
     private Scripting() {}
 
     /**
      * The sandboxed JavaScript runtime (Mozilla Rhino, relocated): DOM bindings, the {@code oriel} API and templates.
      * See {@code docs/zh/scripting.md}.
      */
-    public static Function<Document, ScriptRuntime> rhino() {
+    public static synchronized Function<Document, ScriptRuntime> rhino() {
+        if (rhinoRuntime == null) rhinoRuntime = findRhino();
+        return rhinoRuntime;
+    }
+
+    private static Function<Document, ScriptRuntime> findRhino() {
         ScriptRuntimeProvider found = null;
         for (ScriptRuntimeProvider provider : ServiceLoader.load(ScriptRuntimeProvider.class, Scripting.class.getClassLoader())) {
             if (!provider.id().equals("rhino")) continue;

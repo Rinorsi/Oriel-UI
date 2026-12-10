@@ -21,6 +21,10 @@ public final class ServerProbeClient {
     private static final long START = System.nanoTime();
     private static int opens, session = -1, attack = -1, delay, stopAfter = -1;
     private static boolean sent, checked;
+    //? if >=26.4 {
+    /*private static java.util.concurrent.CompletableFuture<com.mojang.brigadier.suggestion.Suggestions> completion;
+    private static boolean connecting;
+    *///?}
 
     private ServerProbeClient() {}
 
@@ -56,6 +60,42 @@ public final class ServerProbeClient {
             mc.stop();
             return;
         }
+        //? if >=26.4 {
+        /*if (System.getProperty("oriel.probeRole").equals("Command")) {
+            if (mc.player == null) {
+                var screen = McClient.screen();
+                if (!connecting && !McClient.loadingOverlay() && (screen instanceof net.minecraft.client.gui.screens.TitleScreen
+                        || screen instanceof net.minecraft.client.gui.screens.AccessibilityOnboardingScreen)) {
+                    connecting = true;
+                    mc.options.onboardingAccessibilityFinished();
+                    String address = System.getProperty("oriel.probeAddress", "127.0.0.1:25565");
+                    var server = new net.minecraft.client.multiplayer.ServerData("Oriel Command Probe", address,
+                            net.minecraft.client.multiplayer.ServerData.Type.OTHER);
+                    net.minecraft.client.gui.screens.ConnectScreen.startConnecting(screen, mc,
+                            net.minecraft.client.multiplayer.resolver.ServerAddress.parseString(address), server, false, null);
+                } else if (screen instanceof net.minecraft.client.gui.screens.DisconnectedScreen) {
+                    Constants.LOG.error("ORIEL_COMMAND_PROBE FAIL disconnected before the command tree arrived");
+                    mc.stop();
+                }
+                return;
+            }
+            var connection = mc.player.connection;
+            var tree = connection.commandSuggestions();
+            if (tree == net.minecraft.commands.SuggestionBox.EMPTY || sent) return;
+            if (completion == null) completion = tree.parse("oriel o", connection.getSuggestionsProvider()).computeSuggestions();
+            if (!completion.isDone()) return;
+            boolean open = completion.join().getList().stream().anyMatch(s -> s.getText().equals("open"));
+            boolean url = tree.parse("oriel open oriel:ui/about.html", connection.getSuggestionsProvider())
+                    .parseResults().getContext().getNodes().size() == 3;
+            if (open && url) {
+                connection.sendCommand("oriel version");
+                Constants.LOG.info("ORIEL_COMMAND_PROBE PASS joined server, completed /oriel o and parsed /oriel open URL");
+            } else Constants.LOG.error("ORIEL_COMMAND_PROBE FAIL openCompletion={} urlParse={}", open, url);
+            sent = true;
+            stopAfter = 30;
+            return;
+        }
+        *///?}
         if (mc.player == null) return;
         if (OWNER && session >= 0 && !sent && McClient.screen() instanceof OrielScreen screen
                 && screen.driver().document() != null && ++delay > 40) {

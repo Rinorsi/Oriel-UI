@@ -104,14 +104,20 @@ tasks.named('sourcesJar', Jar) {
 // `-Ptour=scene,shop` plays only those beats (title, mobdex, turntable, shop, scene, end).
 def clientRunProperties = [:]
 def clientRunArgs = []
+if (project.hasProperty('pageOpenTiming')) clientRunProperties['oriel.pageOpenTiming'] = 'true'
+if (project.hasProperty('orielPrewarm')) clientRunProperties['oriel.prewarm'] = project.property('orielPrewarm').toString()
+if (project.hasProperty('orielScriptCache')) clientRunProperties['oriel.scriptCache'] = project.property('orielScriptCache').toString()
+if (project.hasProperty('orielColdstartAssets')) clientRunProperties['oriel.coldstartAssets'] = project.property('orielColdstartAssets').toString()
 if (project.hasProperty('probeRole')) {
     String role = project.property('probeRole').toString()
-    if (!(role in ['A', 'B'])) throw new GradleException('probeRole must be A or B')
+    if (!(role in ['A', 'B', 'Command'])) throw new GradleException('probeRole must be A, B or Command')
     clientRunProperties['oriel.probeRole'] = role
     if (project.hasProperty('probeProtocol')) clientRunProperties['oriel.probeProtocol'] = project.property('probeProtocol').toString()
     if (project.hasProperty('probeMissing')) clientRunProperties['oriel.probeMissing'] = 'true'
-    clientRunArgs.addAll('--username', 'OrielProbe' + role, '--quickPlayMultiplayer',
-            project.findProperty('probeAddress')?.toString() ?: '127.0.0.1:25565')
+    String address = project.findProperty('probeAddress')?.toString() ?: '127.0.0.1:25565'
+    clientRunArgs.addAll('--username', role == 'Command' ? 'OrielCommand' : 'OrielProbe' + role)
+    if (role == 'Command') clientRunProperties['oriel.probeAddress'] = address
+    else clientRunArgs.addAll('--quickPlayMultiplayer', address)
 }
 if (project.hasProperty('autopilot') || project.hasProperty('tour')) {
     clientRunProperties['oriel.autopilot'] = 'true'

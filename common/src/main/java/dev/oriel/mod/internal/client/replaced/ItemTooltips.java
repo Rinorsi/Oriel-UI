@@ -14,7 +14,7 @@ import java.util.List;
 
 /**
  * An {@code <item tooltip>}'s tooltip: the vanilla item tooltip, with any extra lines (the {@code title} that applies)
- * after the item's own in the same box. Item tooltips don't wrap, and neither do the extra lines. Render thread only.
+ * after the item's own in the same box. From Minecraft 26.4 the item's tooltip display controls wrapping. Render thread only.
  */
 public final class ItemTooltips {
     /**
@@ -48,4 +48,13 @@ public final class ItemTooltips {
         lines.addAll(extra);
         setter.set(g, mc.font, lines, stack, x, y);
     }
+
+    //? if >=26.4 {
+    /*public record Layout(List<net.minecraft.util.FormattedCharSequence> lines, int titleLines) {}
+
+    public static Layout layout(Minecraft minecraft, List<Component> lines, ItemStack stack) {
+        var tooltip = net.minecraft.client.gui.components.Tooltip.createForItem(lines, stack);
+        return new Layout(tooltip.toCharSequence(minecraft), tooltip.linesBeforeExtraSpace(minecraft));
+    }
+    *///?}
 }

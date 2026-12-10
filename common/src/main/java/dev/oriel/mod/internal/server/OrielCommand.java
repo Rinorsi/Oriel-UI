@@ -4,7 +4,11 @@ import dev.oriel.mod.internal.CommandNames;
 
 
 import com.mojang.brigadier.CommandDispatcher;
+//? if <26.4 {
 import com.mojang.brigadier.arguments.StringArgumentType;
+//?} else {
+/*import net.minecraft.commands.arguments.StringArgument;
+*///?}
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import net.minecraft.commands.CommandSourceStack;
@@ -44,7 +48,11 @@ public final class OrielCommand {
                             + dev.oriel.mod.internal.platform.Services.PLATFORM.modVersion("oriel")), false);
                     return 1;
                 }))
+                //? if <26.4 {
                 .then(Commands.literal("open").then(Commands.argument("url", StringArgumentType.greedyString()).executes(OrielCommand::clientOnly)))
+                //?} else {
+                /*.then(Commands.literal("open").then(Commands.argument("url", StringArgument.greedyString()).executes(OrielCommand::clientOnly)))
+                *///?}
                 .then(clientTree("settings", List.of()))
                 .then(clientTree("about", List.of()))
                 .then(clientTree("reload", List.of()));

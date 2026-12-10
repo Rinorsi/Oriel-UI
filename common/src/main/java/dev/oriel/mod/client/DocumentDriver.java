@@ -318,7 +318,10 @@ public final class DocumentDriver {
         closedByServer = true;
     }
 
+    private boolean firstFrame;
+
     private void load() {
+        long load = dev.oriel.engine.diag.PageOpenTiming.start();
         language = host.language();
         translationSource = net.minecraft.locale.Language.getInstance();
         // A reload of the same page keeps its controller's state (hot reload in dev keeps what you were doing).
@@ -343,6 +346,7 @@ public final class DocumentDriver {
             return;
         }
         document = Document.parse(host, url, source, data.json(), viewport());
+        firstFrame = true;
         if (state != null && document.controller() != null && url.equals(previousUrl)) {
             try {
                 document.controller().restoreState(state);
@@ -351,6 +355,7 @@ public final class DocumentDriver {
             }
         }
         for (Map.Entry<String, String> e : EVERYWHERE.entrySet()) document.patch(e.getKey(), e.getValue());
+        dev.oriel.engine.diag.PageOpenTiming.end(load, "driver-load", url);
     }
 
     private void applyViewport(@Nullable Document doc) {
@@ -400,11 +405,16 @@ public final class DocumentDriver {
         tooltipRequested = false;
         Document doc = document();
         if (doc != null) {
+            long frame = firstFrame ? dev.oriel.engine.diag.PageOpenTiming.start() : 0;
             doc.frame(Util.getMillis());
+            dev.oriel.engine.diag.PageOpenTiming.end(frame, "first-update", url);
+            long paint = firstFrame ? dev.oriel.engine.diag.PageOpenTiming.start() : 0;
             owner.beforePaint(doc);
             McCanvas canvas = new McCanvas(g, mouseX, mouseY, owner.slots(), (float) scale().ratio());
             doc.paint(canvas);
             canvas.finish();
+            dev.oriel.engine.diag.PageOpenTiming.end(paint, "first-paint", url);
+            firstFrame = false;
             narrator.tick(owner.screen() == null && (mouseX != -1 || mouseY != -1));
             syncTextInput();
             if (textInput) {

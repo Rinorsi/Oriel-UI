@@ -22,6 +22,8 @@ mkdir -p "$DAY/screenshots/ui" "$DAY/scratch/ui" "$DAY/logs"
 
 ORIEL_MC_JAR 或 -Doriel.mcJar 指向实际客户端 JAR。缺资源会用后备字体/缺图纹理，不能据此判游戏一致。不要复制 MC 资源进仓库。
 
+`ORIEL_MC_VERSION=26.4` 选择离线预览自动查找的资源版本。直接运行预览 Java 入口时也可设 `-Doriel.mcVersion=26.4`。可选 26.1.2、26.2、26.3、26.4，默认仍为 26.3。显式 JAR 路径优先，已有黄金图继续使用 26.3。
+
 **外部临时页还需自己的资源根。** 预览器不会因为 classpath 有 kit.jar 就自动把其 assets 当资源包加载。制作流程里的示例若保存到 daily，按下面布置；复制的是 Oriel 自己已有资源，不是 MC JAR：
 
 ```bash

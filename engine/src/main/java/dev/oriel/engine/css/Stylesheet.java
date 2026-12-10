@@ -50,7 +50,12 @@ final class Stylesheet {
      * and reported to {@code log}; so are features only approximated ({@code @layer}, {@code position: sticky}).
      */
     static Stylesheet parse(String css, String url, Host host, Consumer<Diagnostic> log) {
-        return CssIssues.in(url, log, () -> new Stylesheet(url, new Builder(url, host, log).rules(CssParser.parseRules(css), true)));
+        long start = dev.oriel.engine.diag.PageOpenTiming.start();
+        try {
+            return CssIssues.in(url, log, () -> new Stylesheet(url, new Builder(url, host, log).rules(CssParser.parseRules(css), true)));
+        } finally {
+            dev.oriel.engine.diag.PageOpenTiming.end(start, "css-parse", url);
+        }
     }
 
     /** Parses a declaration list (a {@code style} attribute) into longhand declarations. */

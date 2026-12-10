@@ -80,6 +80,7 @@ public record SdfRenderState(Matrix3x2fc pose, SmoothShape shape, float edge, sh
      */
     public static boolean available() {
         if (compiled || failed) return compiled;
+        long start = dev.oriel.engine.diag.PageOpenTiming.start();
         RuntimeException error = null;
         try {
             //? if >=26.3 {
@@ -97,6 +98,7 @@ public record SdfRenderState(Matrix3x2fc pose, SmoothShape shape, float edge, sh
         } catch (RuntimeException e) {
             error = e;
         }
+        dev.oriel.engine.diag.PageOpenTiming.end(start, "gpu-shape-pipelines", "oriel");
         if (compiled) Constants.LOG.info("Oriel's shape shader is ready (rounded boxes and soft shadows on the GPU)");
         if (!compiled) {
             failed = true;

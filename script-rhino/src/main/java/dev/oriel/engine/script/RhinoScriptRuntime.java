@@ -1,6 +1,7 @@
 package dev.oriel.engine.script;
 
 import dev.oriel.engine.Limits;
+import dev.oriel.engine.diag.PageOpenTiming;
 import dev.oriel.engine.dom.Document;
 import dev.oriel.engine.dom.Element;
 import dev.oriel.engine.event.Event;
@@ -16,6 +17,10 @@ import dev.oriel.shadow.rhino.Undefined;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.lang.ref.SoftReference;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.util.HexFormat;
 import java.util.function.Function;
 import java.util.function.Supplier;
 
@@ -37,6 +42,16 @@ import java.util.function.Supplier;
  */
 final class RhinoScriptRuntime implements ScriptRuntime {
     private static final int INLINE_HANDLER_CACHE = 256;
+    private static final boolean CACHE_ENABLED = Boolean.parseBoolean(System.getProperty("oriel.scriptCache", "true"));
+    private static final int SCRIPT_CACHE_ENTRIES = 96;
+    private static final int SCRIPT_CACHE_CHARS = 3 * 1024 * 1024;
+    private static final int SCRIPT_CACHE_MAX_SOURCE = 1024 * 1024;
+    // Rhino's compileString produces a scope-free Script. Functions created in a global must stay per document.
+    private static final LinkedHashMap<ScriptSource, CachedScript> SCRIPTS = new LinkedHashMap<>(16, 0.75f, true);
+    private static int cachedChars;
+
+    private record ScriptSource(String name, String digest, int length) {}
+    private record CachedScript(SoftReference<Script> script, int length) {}
 
     final Document document;
     final boolean ecosystem;
@@ -105,11 +120,54 @@ final class RhinoScriptRuntime implements ScriptRuntime {
     private Object run(String source, String sourceName, boolean json) {
         Supplier<String> what = () -> "Error in script " + sourceName;
         return enter(what, cx -> {
-            Script script = compile(what.get(), source, () -> cx.compileString(source, sourceName, 1, null));
+            long compile = PageOpenTiming.start();
+            Script script = compile(what.get(), source, () -> {
+                if (!CACHE_ENABLED || json || source.length() > SCRIPT_CACHE_MAX_SOURCE) return cx.compileString(source, sourceName, 1, null);
+                return compiledScript(cx, sourceName, source);
+            });
+            PageOpenTiming.end(compile, "rhino-compile", sourceName);
             if (script == null) return null;
+            long execute = PageOpenTiming.start();
             Object value = script.exec(cx, global, global);
+            PageOpenTiming.end(execute, "rhino-execute", sourceName);
             return json ? js.stringify(value) : value;
         });
+    }
+
+    private static Script compiledScript(Context cx, String name, String source) {
+        ScriptSource key = new ScriptSource(name, digest(source), source.length());
+        synchronized (SCRIPTS) {
+            CachedScript entry = SCRIPTS.get(key);
+            Script cached = entry == null ? null : entry.script().get();
+            if (cached != null) return cached;
+        }
+        Script compiled = cx.compileString(source, name, 1, null);
+        synchronized (SCRIPTS) {
+            CachedScript entry = SCRIPTS.get(key);
+            Script cached = entry == null ? null : entry.script().get();
+            if (cached != null) return cached;
+            SCRIPTS.put(key, new CachedScript(new SoftReference<>(compiled), source.length()));
+            if (entry == null) cachedChars += source.length();
+            while (SCRIPTS.size() > SCRIPT_CACHE_ENTRIES || cachedChars > SCRIPT_CACHE_CHARS) {
+                cachedChars -= SCRIPTS.pollFirstEntry().getValue().length();
+            }
+        }
+        return compiled;
+    }
+
+    private static String digest(String source) {
+        // Hash UTF-16 code units exactly, including lone surrogates supplied by a Java host.
+        byte[] bytes = new byte[source.length() * 2];
+        for (int i = 0; i < source.length(); i++) {
+            char c = source.charAt(i);
+            bytes[i * 2] = (byte) (c >>> 8);
+            bytes[i * 2 + 1] = (byte) c;
+        }
+        try {
+            return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(bytes));
+        } catch (NoSuchAlgorithmException e) {
+            throw new IllegalStateException(e);
+        }
     }
 
     @Override

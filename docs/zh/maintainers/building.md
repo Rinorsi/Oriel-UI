@@ -144,7 +144,7 @@ ORIEL_LOG_DIR=/absolute/workspace/daily/YYYY-MM-DD/logs/jij-neoforge \
 
 EULA 必须由操作者确认；已有 `eula=true` 时不需要 `--accept-eula`。每次运行有 900 秒上限，正常关闭使用 RCON stop，不停止全局 Gradle daemon；每场景用新的外部运行根，`mods/` 必须为空。
 
-`same-core`（也可用 `two-parents`）在外部目录生成两父模组，分别内嵌当前真实 slim/full（0.16.0/0.16.1），两者同目标核心相同，范围为 `[0.16.0,0.17.0)`。Fabric 使用 nested jars，NeoForge 使用 JarJar。`slim` 验单父嵌瘦包；`top-full` 验顶层 full + 父嵌 slim；`different-core` 修改被淘汰副本的实际 Ore CSS 并重算清单；`legacy` 要求 `ORIEL_LEGACY_JAR` 指向匹配加载器/26.3 的真实无清单旧包；`conflict` 验范围无交集的加载器拒绝。
+`same-core`（也可用 `two-parents`）在外部目录生成两父模组，分别内嵌当前真实 slim/full（0.17.0/0.17.1），两者同目标核心相同，范围为 `[0.17.0,0.18.0)`。Fabric 使用 nested jars，NeoForge 使用 JarJar。`slim` 验单父嵌瘦包；`top-full` 验顶层 full + 父嵌 slim；`different-core` 修改被淘汰副本的实际 Ore CSS 并重算清单；`legacy` 要求 `ORIEL_LEGACY_JAR` 指向匹配加载器/26.3 的真实无清单旧包；`conflict` 验范围无交集的加载器拒绝。
 
 这些场景应对每次实际发行包分别执行；不把专服或无头结果扩大为客户端、输入法或下游业务通过。
 

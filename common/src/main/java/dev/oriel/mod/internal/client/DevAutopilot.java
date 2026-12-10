@@ -281,6 +281,56 @@ public final class DevAutopilot {
             compatibility(mc);
             return;
         }
+        if (ONLY.equals("coldstart")) {
+            String assetPath = System.getProperty("oriel.coldstartAssets");
+            if (assetPath != null) OrielPages.folder("cadeditor", Path.of(assetPath));
+            for (int i = 0; i < 4; i++) {
+                steps.add(() -> {
+                    if (assetPath != null) {
+                        OrielScreens.open("cadeditor:ui/index.html");
+                        return;
+                    }
+                    OrielScreens.openInline("""
+                        <style>body { color: white } div { border-radius: 8px; box-shadow: 0 0 8px white; opacity: .8 }</style>
+                        <div id="result">Waiting</div><script>
+                        var items = Array.from({length: 300}, (_, i) => ({name: 'Item ' + i, value: i * i}));
+                        document.getElementById('result').textContent = 'Loaded ' + items.length;
+                        </script>
+                        """, null);
+                });
+                settle("coldstart", 2);
+                steps.add(() -> {
+                    boolean ready = assetPath == null ? OrielAutomation.screen().flatMap(page -> page.eval("document.getElementById('result').textContent"))
+                            .map(JsonElement::getAsString).orElse("").equals("Loaded 300")
+                            : OrielAutomation.screen().flatMap(page -> page.eval("typeof Store === 'object' && typeof rebuild === 'function'"))
+                                    .map(JsonElement::getAsBoolean).orElse(false);
+                    check(ready, "coldstart page visible", "coldstart page failed");
+                });
+                steps.add(() -> McClient.setScreen(null));
+                steps.add(() -> wait = 2);
+            }
+            if (assetPath == null) coldstartLifecycle(mc);
+            return;
+        }
+        //? if >=26.4 {
+        /*if (ONLY.equals("item-tooltip")) {
+            steps.add(() -> {
+                var item = new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.STONE);
+                var title = Component.literal("A long title ".repeat(15));
+                List<Component> lines = List.of(title, Component.literal("first line\nsecond line"), Component.literal("Oriel extra"));
+                var wrapped = dev.oriel.mod.internal.client.replaced.ItemTooltips.layout(mc, lines, item);
+                check(wrapped.titleLines() > 1, "item title wraps", "item title did not wrap");
+                check(wrapped.lines().size() == wrapped.titleLines() + 3, "item newline and extra title preserved",
+                        "item tooltip line count {}", wrapped.lines().size());
+                item.set(net.minecraft.core.component.DataComponents.TOOLTIP_DISPLAY, new net.minecraft.world.item.component.TooltipDisplay(
+                        false, false, new java.util.LinkedHashSet<>()));
+                var unwrapped = dev.oriel.mod.internal.client.replaced.ItemTooltips.layout(mc, lines, item);
+                check(unwrapped.titleLines() == 1 && unwrapped.lines().size() == lines.size(), "item split_lines=false is respected",
+                        "item tooltip ignored split_lines=false");
+            });
+            return;
+        }
+        *///?}
         if (ONLY.equals("port-regression")) {
             portRegression(mc);
             return;
@@ -963,6 +1013,44 @@ public final class DevAutopilot {
                 new MouseButtonInfo(KeyNames.mcButton(0), 0)), 0, 0);
     }
     *///?}
+
+    private static void coldstartLifecycle(Minecraft mc) {
+        var documentBeforeReload = new AtomicReference<java.lang.ref.WeakReference<Document>>();
+        var documentBeforeDisconnect = new AtomicReference<java.lang.ref.WeakReference<Document>>();
+        var levelBeforeDisconnect = new AtomicReference<java.lang.ref.WeakReference<net.minecraft.client.multiplayer.ClientLevel>>();
+        var reload = new AtomicReference<CompletableFuture<Void>>();
+        steps.add(() -> OrielScreens.openInline("<p>Reload</p><script>var loaded = true;</script>", null));
+        settle("coldstart lifecycle page", 2);
+        steps.add(() -> {
+            var screen = (OrielScreen) McClient.screen();
+            documentBeforeReload.set(new java.lang.ref.WeakReference<>(screen.driver().document()));
+            reload.set(mc.reloadResourcePacks());
+        });
+        until("coldstart resource reload completed", t -> reload.get() != null && reload.get().isDone()
+                && !McClient.loadingOverlay(), 600, "coldstart resource reload timed out", true);
+        steps.add(() -> {
+            reload.getAndSet(null).join();
+            var screen = (OrielScreen) McClient.screen();
+            Document document = screen.driver().document();
+            check(document != null && document != documentBeforeReload.get().get() && screen.driver().pageErrorCount() == 0,
+                    "resource reload rebuilt the coldstart page", "resource reload did not rebuild the coldstart page");
+            documentBeforeDisconnect.set(new java.lang.ref.WeakReference<>(document));
+            levelBeforeDisconnect.set(new java.lang.ref.WeakReference<>(mc.level));
+            mc.disconnectWithSavingScreen();
+        });
+        until("closed documents collected", ticks -> {
+            if (ticks % 20 == 1) System.gc(); // Development fixture checks reachability after the real disconnect.
+            return mc.level == null && documentBeforeReload.get() != null && documentBeforeReload.get().get() == null
+                    && documentBeforeDisconnect.get() != null && documentBeforeDisconnect.get().get() == null;
+        }, 120, "a closed document is still reachable", true);
+        steps.add(() -> {
+            boolean beforeReload = documentBeforeReload.get().get() != null;
+            boolean beforeDisconnect = documentBeforeDisconnect.get().get() != null;
+            check(mc.level == null && !beforeReload && !beforeDisconnect, "coldstart documents released after disconnect",
+                    "coldstart lifecycle after disconnect: beforeReload={} beforeDisconnect={}", beforeReload, beforeDisconnect);
+            Constants.LOG.info("Oriel autopilot: coldstart disconnected level reachable={}", levelBeforeDisconnect.get().get() != null);
+        });
+    }
 
     /** A player resource reload must rebuild the open document, its folder texture and its rendered effects. */
     private static void compatibility(Minecraft mc) {

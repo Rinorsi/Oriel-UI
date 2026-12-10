@@ -26,9 +26,13 @@ public final class ServerProbe {
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
         if (!Boolean.getBoolean("oriel.serverProbe")) return;
         dispatcher.register(Commands.literal("oriel-probe")
-                .then(Commands.literal("start").requires(source -> source.getEntity() == null)
+                .then(Commands.literal("start")
+                        //? if <26.4
+                        .requires(source -> source.getEntity() == null)
                         .then(Commands.argument("target", EntityArgument.player())
                                 .then(Commands.argument("observer", EntityArgument.player()).executes(c -> {
+                                    //? if >=26.4
+                                    //if (c.getSource().getEntity() != null) return 0;
                                     start(EntityArgument.getPlayer(c, "target"), EntityArgument.getPlayer(c, "observer"));
                                     return 1;
                                 }))))

@@ -23,9 +23,9 @@ side = "BOTH"
 
 # Required: launchers install Oriel along with your mod. Also list it as a required dependency on your Modrinth and
 # CurseForge pages.
-# The 0.16 range accepts both slim and full builds for this minor.
+# The 0.17 range accepts both slim and full builds for this minor.
 [[dependencies.${mod_id}]]
 modId = "oriel"
 type = "required"
-versionRange = "[0.16.0,0.17.0)"
+versionRange = "[0.17.0,0.18.0)"
 side = "BOTH"

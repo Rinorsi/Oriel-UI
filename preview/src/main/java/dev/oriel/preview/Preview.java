@@ -171,7 +171,7 @@ public final class Preview {
         if (options.headless()) System.setProperty("java.awt.headless", "true");
 
         Optional<Path> jar = MinecraftAssets.findClientJar();
-        (options.why() == null ? System.out : System.err).println(jar.map(j -> "Minecraft assets: " + j).orElse("No Minecraft " + MinecraftAssets.MINECRAFT_VERSION
+        (options.why() == null ? System.out : System.err).println(jar.map(j -> "Minecraft assets: " + j).orElseGet(() -> "No Minecraft " + MinecraftAssets.clientVersion()
                 + " jar found (set -D" + MinecraftAssets.JAR_PROPERTY + " or " + MinecraftAssets.JAR_ENV + "); using a fallback font"));
         Optional<Path> pack = options.canvasTest() ? Optional.empty() : PreviewHost.packRoot(options.page());
         MinecraftAssets assets = MinecraftAssets.openForPage(pack.stream().toList(), jar);

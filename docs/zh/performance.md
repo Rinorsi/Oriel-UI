@@ -8,6 +8,14 @@
 
 [制作流程](ui-workflow.md) · [脚本合同](scripting.md) · [验收](validation.md)
 
+## 游戏页面打开耗时
+
+进入世界并连续空闲 30 个客户端 tick 后，Oriel 在后台用临时文档预热页面引擎，在客户端 tick 分批准备 GUI 管线。打开屏幕时暂停预热调度，退出世界或重载资源后重新计算空闲等待。临时文档不使用世界资源，工作结束后关闭。可用 `-Doriel.prewarm=false` 做对照。
+
+Rhino 缓存由脚本来源和源码内容摘要索引，只保存可回收的无作用域编译结果。每个文档仍新建作用域并独立执行，源码变化时立即使用新内容，脚本限额仍按源码长度计费。最多 96 项，按缓存源码长度折算总计最多 3 Mi UTF-16 代码单元，单项最多 1 Mi。可用 `-Doriel.scriptCache=false` 做对照。
+
+开发客户端可用 `-Pautopilot=coldstart -PpageOpenTiming` 记录 HTML/CSS 解析、Rhino 建立上下文与编译/执行、首帧更新和绘制提交、GPU 管线首次准备。构造耗时含类初始化，绘制提交耗时不等于 GPU 实际呈现。Gradle 可加 `-PorielPrewarm=false -PorielScriptCache=false` 记录同一页面的对照组。
+
 这份规范适用于页面作者和 agent。保护上限不等于流畅预算：脚本没超时、strict 没报错，都不能证明游戏里不卡。先保留数量、种子、轨迹、进退场和交互，再优化执行方式；不能靠删特效或缩短播放伪装性能提升。
 
 ## 开工前确定绘制路线

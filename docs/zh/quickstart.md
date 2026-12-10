@@ -1,6 +1,6 @@
 # 只有 jar 时的最小 Fabric 工程
 
-**先读[分发指南](distribution.md)。** 本页是 Oriel 0.16 的本地 jar 外部必需依赖配方，面向没有源码仓库或 Maven 仓库的下游。使用匹配目标的 0.16.0 瘦包；独立玩家安装也可选同 minor 完整版 0.16.1。示例仍需在自己的游戏目标中验证，不能用库的构建检查替代下游验收。
+**先读[分发指南](distribution.md)。** 本页是 Oriel 0.17 的本地 jar 外部必需依赖配方，面向没有源码仓库或 Maven 仓库的下游。使用匹配目标的 0.17.0 瘦包；独立玩家安装也可选同 minor 完整版 0.17.1。示例仍需在自己的游戏目标中验证，不能用库的构建检查替代下游验收。
 
 [入口](index.md) · [接入指南](integration.md) · [Java API](java-api.md)
 
@@ -11,7 +11,7 @@ my-mod/
   settings.gradle
   gradle.properties
   build.gradle
-  libs/oriel-fabric-26.1.2-0.16.0.jar          ← 库 jar 放这里
+  libs/oriel-fabric-26.1.2-0.17.0.jar          ← 库 jar 放这里
   src/main/java/com/example/mymod/MyModClient.java
   src/main/resources/fabric.mod.json
   src/main/resources/assets/mymod/oriel/hello.html
@@ -23,10 +23,10 @@ Gradle wrapper 用你自己的（`gradle wrapper`，Gradle 9.x，JDK 25）。把
 
 | Minecraft | `minecraft_version` | `fabric_version` | 库 jar |
 |---|---|---|---|
-| 26.1.2 | `26.1.2` | `0.155.3+26.1.2` | `oriel-fabric-26.1.2-0.16.0.jar` |
-| 26.2 | `26.2` | `0.161.0+26.2` | `oriel-fabric-26.2-0.16.0.jar` |
-| 26.3 | `26.3` | `0.161.0+26.3` | `oriel-fabric-26.3-0.16.0.jar` |
-| 26.4 | `26.4` | `0.169.2+26.4` | `oriel-fabric-26.4-0.16.0.jar` |
+| 26.1.2 | `26.1.2` | `0.155.3+26.1.2` | `oriel-fabric-26.1.2-0.17.0.jar` |
+| 26.2 | `26.2` | `0.161.0+26.2` | `oriel-fabric-26.2-0.17.0.jar` |
+| 26.3 | `26.3` | `0.161.0+26.3` | `oriel-fabric-26.3-0.17.0.jar` |
+| 26.4 | `26.4` | `0.169.2+26.4` | `oriel-fabric-26.4-0.17.0.jar` |
 
 `fabric_loader_version` 在 26.4 为 `0.20.1`，其余为 `0.19.5`。以上来自 [版本适配](maintainers/versions.md)；换版本时以该页为准。
 
@@ -52,7 +52,7 @@ rootProject.name = 'my-mod'
 minecraft_version=26.1.2
 fabric_loader_version=0.19.5
 fabric_version=0.155.3+26.1.2
-oriel_version=0.16.0
+oriel_version=0.17.0
 
 mod_id=mymod
 mod_name=My Mod
@@ -123,12 +123,12 @@ Loom 1.19.7 使用 Gradle 9.8。按下方示例固定 Fabric 依赖的仓库来�
         "fabric-api": "*",
         "minecraft": "~${minecraft_version}",
         "java": ">=25",
-        "oriel": ">=0.16.0 <0.17.0"
+        "oriel": ">=0.17.0 <0.18.0"
     }
 }
 ```
 
-`oriel` 这一行就是对库的**必需依赖**，范围限定在 0.16 系列，瘦包 `0.16.0` 与完整版 `0.16.1` 均满足。用完整版时同步修改 `oriel_version` 和实际 jar 文件；跨 minor 需要重新迁移和验证。
+`oriel` 这一行就是对库的**必需依赖**，范围限定在 0.17 系列，瘦包 `0.17.0` 与完整版 `0.17.1` 均满足。用完整版时同步修改 `oriel_version` 和实际 jar 文件；跨 minor 需要重新迁移和验证。
 
 ## 入口类：一个命令打开页面
 
@@ -198,7 +198,7 @@ public final class MyModClient implements ClientModInitializer {
 | 不建工程，先看一个 .html | 把页面（连同它的 css、图片）放进游戏的 `config/oriel/my-pages/`，进游戏 `/oriel open oriel_mine:文件名.html`（子文件夹照写，如 `oriel_mine:item-editor/index.html`）；完整版也可在 模板中心 → 我的页面 里点开。页面里用相对路径引用同文件夹的资源。保存即热重载 |
 | 改了页面看效果 | 开发环境保存文件会热重载已打开的页面；也可以 `/oriel reload` |
 | 看库自带的例子 | **仅完整版**：`/oriel showcase`；示例源码在完整版 jar 的 `assets/oriel/oriel/showcase/` 下。瘦包不含演示，复用时[复制资源到自己模组](templates.md#怎么复用到你的模组) |
-| 确认库已加载 | 日志中的实际运行版本应与加载器选中结果一致（瘦包 `0.16.0` / 完整版 `0.16.1`），模组列表里有 `oriel`；混装不按编译时版本猜测 |
+| 确认库已加载 | 日志中的实际运行版本应与加载器选中结果一致（瘦包 `0.17.0` / 完整版 `0.17.1`），模组列表里有 `oriel`；混装不按编译时版本猜测 |
 | 页面写错了 | 不支持的 CSS/HTML 会在日志里报带文件和位置的诊断，不会静默忽略 |
 
 ## 我的页面：标题、副标题、封面，以及库的动效

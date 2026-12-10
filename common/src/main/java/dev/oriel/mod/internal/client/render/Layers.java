@@ -216,6 +216,7 @@ public final class Layers {
         layers.clear();
         layersUsed = 0;
         compiled = failed = false;
+        checkedPipelines = 0;
     }
 
     // ---- Drawing ----
@@ -514,44 +515,60 @@ public final class Layers {
     /** A drop shadow's colour where the source is opaque. */
     public static final RenderPipeline TINT = filter("TINT");
     private static final Map<Filter.Kind, RenderPipeline> COLOR_FILTERS = new EnumMap<>(Filter.Kind.class);
+    private static final List<RenderPipeline> PIPELINES;
 
     static {
         for (Filter.Kind kind : Filter.Kind.values()) {
             if (kind != Filter.Kind.BLUR && kind != Filter.Kind.DROP_SHADOW) COLOR_FILTERS.put(kind, filter(kind.name()));
         }
+        List<RenderPipeline> all = new ArrayList<>(List.of(OVER, DESTINATION_IN, SUBTRACT, INTERSECT, EXCLUDE, MULTIPLY,
+                SCREEN, PLUS_LIGHTER, BLUR_X, BLUR_Y, TINT));
+        all.addAll(COLOR_FILTERS.values());
+        PIPELINES = List.copyOf(all);
     }
 
     private static boolean compiled, failed;
+    private static int checkedPipelines;
 
     /** Whether layers can be drawn: their pipelines compile (the first time this is asked, again after a reload). */
     public static boolean available() {
         if (renderers == null) return false;
         if (compiled || failed) return compiled;
+        long start = dev.oriel.engine.diag.PageOpenTiming.start();
+        while (!warmNext()) {
+            // Drawing needs all of the pipelines immediately when a page opens before idle warm-up completes.
+        }
+        dev.oriel.engine.diag.PageOpenTiming.end(start, "gpu-layer-pipelines", "oriel");
+        return compiled;
+    }
+
+    /** Advances layer warm-up by at most one pipeline on the render thread. Returns whether it is finished. */
+    public static boolean warmNext() {
+        if (renderers == null || compiled || failed) return true;
+        long start = dev.oriel.engine.diag.PageOpenTiming.start();
         RuntimeException error = null;
-        List<RenderPipeline> all = new ArrayList<>(List.of(OVER, DESTINATION_IN, SUBTRACT, INTERSECT, EXCLUDE, MULTIPLY,
-                SCREEN, PLUS_LIGHTER, BLUR_X, BLUR_Y, TINT));
-        all.addAll(COLOR_FILTERS.values());
+        RenderPipeline pipeline = PIPELINES.get(checkedPipelines);
+        boolean valid = false;
         try {
-            compiled = true;
-            for (RenderPipeline p : all) {
-                //? if >=26.3 {
-                //? if <26.4 {
-                compiled &= RenderSystem.getCompiledPipelineNullable(p) != null;
-                //?} else {
-                /*compiled &= RenderSystem.getCompiledPipelineNullable(p, net.minecraft.client.renderer.RenderPassLayouts.COLOR_ONLY.subpass(0)) != null;
-                *///?}
-                //?} else
-                //compiled &= RenderSystem.getDevice().precompilePipeline(p).isValid();
-            }
+            //? if >=26.3 {
+            //? if <26.4 {
+            valid = RenderSystem.getCompiledPipelineNullable(pipeline) != null;
+            //?} else {
+            /*valid = RenderSystem.getCompiledPipelineNullable(pipeline, net.minecraft.client.renderer.RenderPassLayouts.COLOR_ONLY.subpass(0)) != null;
+            *///?}
+            //?} else
+            //valid = RenderSystem.getDevice().precompilePipeline(pipeline).isValid();
         } catch (RuntimeException e) {
-            compiled = false;
             error = e;
         }
-        if (!compiled) {
+        dev.oriel.engine.diag.PageOpenTiming.end(start, "gpu-layer-pipeline", "oriel");
+        if (!valid) {
             failed = true;
             Constants.LOG.warn("Oriel's layer shaders are not available; filters, masks and blend modes are not drawn", error);
+        } else {
+            compiled = ++checkedPipelines == PIPELINES.size();
         }
-        return compiled;
+        return compiled || failed;
     }
 
     /** The pipeline that combines a mask layer with the ones before it. */

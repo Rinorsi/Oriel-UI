@@ -4,7 +4,7 @@
 
 [文档入口](index.md) · [CSS](css-guide.md) · [元素](elements.md) · [验收](validation.md)
 
-适用：Oriel 0.16，Minecraft 26.1.2 / 26.2 / 26.3 / 26.4 的 Fabric、NeoForge 目标；26.1.2 工程名为 26.1。本页描述当前实现与限制，依赖规则见[分发指南](distribution.md)，不作为逐场景实机验收记录。
+适用：Oriel 0.17，Minecraft 26.1.2 / 26.2 / 26.3 / 26.4 的 Fabric、NeoForge 目标；26.1.2 工程名为 26.1。本页描述当前实现与限制，依赖规则见[分发指南](distribution.md)，不作为逐场景实机验收记录。
 
 ## 选择界面类型
 

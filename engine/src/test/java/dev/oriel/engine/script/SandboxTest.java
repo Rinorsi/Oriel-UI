@@ -15,6 +15,27 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class SandboxTest {
     @Test
+    void repeatedScriptKeepsGlobalsSeparateAndUsesChangedSourceImmediately() {
+        Page first = new TestHost().load("");
+        Page second = new TestHost().load("");
+        String sourceName = "oriel:dev/page.js";
+        String source = "var boots = (typeof boots === 'undefined' ? 0 : boots) + 1;";
+        try {
+            first.doc.scripts().evaluate(source, sourceName);
+            first.doc.scripts().evaluate(source, sourceName);
+            second.doc.scripts().evaluate(source, sourceName);
+            assertEquals("2", first.eval("boots"));
+            assertEquals("1", second.eval("boots"));
+            second.doc.scripts().evaluate("boots = 42;", sourceName);
+            assertEquals("42", second.eval("boots"));
+            assertEquals("2", first.eval("boots"));
+        } finally {
+            first.doc.close();
+            second.doc.close();
+        }
+    }
+
+    @Test
     void evaluateToJsonGivesTheCompletionValue() {
         Page page = new TestHost().recordErrors().load("");
         ScriptRuntime scripts = page.doc.scripts();

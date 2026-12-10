@@ -39,6 +39,7 @@ import java.util.zip.ZipFile;
 public final class MinecraftAssets implements AutoCloseable {
     /** System property and environment variable that name the Minecraft client jar explicitly. */
     public static final String JAR_PROPERTY = "oriel.mcJar", JAR_ENV = "ORIEL_MC_JAR";
+    public static final String VERSION_PROPERTY = "oriel.mcVersion", VERSION_ENV = "ORIEL_MC_VERSION";
     public static final String MINECRAFT_VERSION = "26.3";
 
     /** Minecraft's missing texture (magenta and black checks), drawn for textures and sprites that do not exist. */
@@ -119,33 +120,42 @@ public final class MinecraftAssets implements AutoCloseable {
     public static Optional<Path> findClientJar() {
         String explicit = System.getProperty(JAR_PROPERTY, System.getenv(JAR_ENV));
         if (explicit != null && !explicit.isBlank()) return Optional.of(Path.of(explicit)).filter(MinecraftAssets::hasAssets);
-        return candidateJars().filter(MinecraftAssets::hasAssets).findFirst();
+        return candidateJars(clientVersion()).filter(MinecraftAssets::hasAssets).findFirst();
     }
 
-    private static Stream<Path> candidateJars() {
+    public static String clientVersion() {
+        String version = System.getProperty(VERSION_PROPERTY, System.getenv(VERSION_ENV));
+        if (version == null || version.isBlank()) return MINECRAFT_VERSION;
+        if (!List.of("26.1.2", "26.2", "26.3", "26.4").contains(version))
+            throw new IllegalArgumentException("Unsupported Minecraft assets version: " + version);
+        return version;
+    }
+
+    private static Stream<Path> candidateJars(String version) {
         Path home = Path.of(System.getProperty("user.home"));
         List<Path> artifactDirs = new ArrayList<>();
+        String projectVersion = version.equals("26.1.2") ? "26.1" : version;
         // Walk up from the working directory so this repository's build is found from any module or worktree.
         for (Path dir = Path.of("").toAbsolutePath(); dir != null; dir = dir.getParent()) {
-            artifactDirs.add(dir.resolve("common/versions/" + MINECRAFT_VERSION + "/build/moddev/artifacts")); // Stonecutter's
+            artifactDirs.add(dir.resolve("common/versions/" + projectVersion + "/build/moddev/artifacts")); // Stonecutter's
             artifactDirs.add(dir.resolve("common/build/moddev/artifacts"));
         }
-        String launcherJar = "versions/" + MINECRAFT_VERSION + "/" + MINECRAFT_VERSION + ".jar";
+        String launcherJar = "versions/" + version + "/" + version + ".jar";
         List<Path> launcher = new ArrayList<>(List.of(
                 home.resolve("Library/Application Support/minecraft").resolve(launcherJar),
                 home.resolve(".minecraft").resolve(launcherJar)));
         String appData = System.getenv("APPDATA");
         if (appData != null) launcher.add(Path.of(appData, ".minecraft").resolve(launcherJar));
-        return Stream.concat(artifactDirs.stream().flatMap(MinecraftAssets::vanillaJars), launcher.stream());
+        return Stream.concat(artifactDirs.stream().flatMap(dir -> vanillaJars(dir, version)), launcher.stream());
     }
 
-    /** ModDevGradle's {@code vanilla-26.3-*.jar} artifacts (merged or client), not the sources jar. */
-    private static Stream<Path> vanillaJars(Path dir) {
+    /** ModDevGradle's versioned artifacts (merged or client), excluding sources. */
+    private static Stream<Path> vanillaJars(Path dir, String version) {
         if (!Files.isDirectory(dir)) return Stream.empty();
         try (Stream<Path> files = Files.list(dir)) {
             return files.filter(p -> {
                 String name = p.getFileName().toString();
-                return name.startsWith("vanilla-" + MINECRAFT_VERSION) && name.endsWith(".jar") && !name.endsWith("-sources.jar");
+                return name.startsWith("vanilla-" + version + "-") && name.endsWith(".jar") && !name.endsWith("-sources.jar");
             }).sorted().toList().stream();
         } catch (IOException e) {
             return Stream.empty();

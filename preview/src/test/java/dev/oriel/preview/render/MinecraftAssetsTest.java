@@ -12,11 +12,29 @@ import java.util.Optional;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 class MinecraftAssetsTest {
     @TempDir
     Path dir;
+
+    @Test
+    void selectsRequestedClientVersionAndRejectsOtherPaths() {
+        String property = MinecraftAssets.VERSION_PROPERTY;
+        String previous = System.getProperty(property);
+        try {
+            System.setProperty(property, "");
+            assertEquals("26.3", MinecraftAssets.clientVersion());
+            System.setProperty(property, "26.4");
+            assertEquals("26.4", MinecraftAssets.clientVersion());
+            System.setProperty(property, "../26.4");
+            assertThrows(IllegalArgumentException.class, MinecraftAssets::clientVersion);
+        } finally {
+            if (previous == null) System.clearProperty(property);
+            else System.setProperty(property, previous);
+        }
+    }
 
     @Test
     void readsSpriteScalingFromMcmeta() throws IOException {
