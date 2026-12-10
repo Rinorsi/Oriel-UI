@@ -100,21 +100,31 @@ public final class OrielResources {
         return bytes == null ? null : new String(bytes, StandardCharsets.UTF_8);
     }
 
+    /** Client-thread snapshot for speculative work, with a bounded read even for unpacked resources. */
+    static @Nullable String snapshotText(String url) {
+        byte[] bytes = loadBytes(url, 1024 * 1024);
+        return bytes == null ? null : new String(bytes, StandardCharsets.UTF_8);
+    }
+
     /** The bytes of a resource (a {@code <scene>}'s structure file), or null when missing. */
     public static byte @Nullable [] loadBytes(String url) {
+        return loadBytes(url, -1);
+    }
+
+    private static byte @Nullable [] loadBytes(String url, int maxBytes) {
         Identifier id = Identifier.tryParse(url);
         if (id == null) return null;
         try {
-            if (OrielPages.isFolder(id.getNamespace())) return loadFolderBytes(id);
+            if (OrielPages.isFolder(id.getNamespace())) return loadFolderBytes(id, maxBytes);
             Path source = sourceFile(id);
             if (source != null) {
                 FILES_READ.add(source);
-                return Files.readAllBytes(source);
+                return readFile(source, maxBytes);
             }
             var resource = Minecraft.getInstance().getResourceManager().getResource(id);
             if (resource.isEmpty()) return null;
             try (InputStream in = resource.get().open()) {
-                return in.readAllBytes();
+                return read(in, maxBytes);
             }
         } catch (IOException e) {
             Constants.LOG.warn("Oriel: cannot read {}: {}", url, e.toString());
@@ -127,6 +137,10 @@ public final class OrielResources {
      * the file is missing or outside the folder. A missing file is watched too, so creating it reloads the page.
      */
     public static byte @Nullable [] loadFolderBytes(Identifier id) {
+        return loadFolderBytes(id, -1);
+    }
+
+    private static byte @Nullable [] loadFolderBytes(Identifier id, int maxBytes) {
         Path file = OrielPages.file(id);
         if (file == null) {
             Path expected = OrielPages.expected(id);
@@ -135,11 +149,24 @@ public final class OrielResources {
         }
         try {
             FILES_READ.add(file);
-            return Files.readAllBytes(file);
+            return readFile(file, maxBytes);
         } catch (IOException e) {
             Constants.LOG.warn("Oriel: cannot read {}: {}", file, e.toString());
             return null;
         }
+    }
+
+    private static byte @Nullable [] readFile(Path path, int maxBytes) throws IOException {
+        if (maxBytes < 0) return Files.readAllBytes(path);
+        try (InputStream in = Files.newInputStream(path)) {
+            return read(in, maxBytes);
+        }
+    }
+
+    private static byte @Nullable [] read(InputStream in, int maxBytes) throws IOException {
+        if (maxBytes < 0) return in.readAllBytes();
+        byte[] bytes = in.readNBytes(maxBytes + 1);
+        return bytes.length > maxBytes ? null : bytes;
     }
 
     private static @Nullable Path sourceFile(Identifier id) {
@@ -197,6 +224,7 @@ public final class OrielResources {
             DocumentDriver.reloadChanged(changed);
             return;
         }
+        ClientScriptWarmup.invalidate();
         FolderTextures.clear();
         McImages.clearCaches();
         DocumentDriver.reloadChanged(changed);

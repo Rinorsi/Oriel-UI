@@ -7,6 +7,7 @@
 - Let offline preview select the Minecraft assets version. Keep 26.3 as the default snapshot profile.
 - Warm up the page engine and GUI pipelines after joining a world. Reuse bounded, scope-free compiled scripts when their source and origin match, while still running them in a fresh scope per page.
 - Keep tagged template call sites local to their document, retain the current page's compile cache during warmup, and clear that cache when the script heap limit is reached.
+- Add opt-in idle precompilation of local page scripts and optional lazy scripts through `OrielScreens.precompilePage`, with resource snapshot validation and no script execution during warmup.
 
 ## 0.16.0 slim / 0.16.1 full (2026-12-09)
 

@@ -305,9 +305,7 @@ public final class Document extends Node {
     /** Runs a script element, unless it already started (or must never run) or is a data block. */
     private void runScript(Element script) {
         if (scripts == null || !script.tagName().equals("script") || script.alreadyStarted) return;
-        String type = script.getAttribute("type");
-        if (type != null && !type.isBlank() && !type.equals("text/javascript") && !type.equals("module")
-                && !type.equals("application/javascript")) return; // data blocks, templates...
+        if (!HtmlParser.isScriptType(script.getAttribute("type"))) return; // data blocks, templates...
         script.alreadyStarted = true;
         String src = script.getAttribute("src");
         String code;

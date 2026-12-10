@@ -18,9 +18,11 @@ import java.util.concurrent.CompletableFuture;
 /** Starts independent engine warm-up off-thread and staggers GPU work on idle client ticks. */
 final class ClientWarmup {
     private static final int WAIT_TICKS = 30;
+    private static final int SCRIPT_WAIT_TICKS = 60;
     private static final boolean ENABLED = Boolean.parseBoolean(System.getProperty("oriel.prewarm", "true"));
     private static WeakReference<ClientLevel> level = new WeakReference<>(null);
-    private static boolean engineScheduled;
+    private static boolean joinedWorld;
+    private static CompletableFuture<Void> engineWarmup;
     private static boolean shapesDone;
     private static boolean layersDone;
     private static int idleTicks;
@@ -31,12 +33,14 @@ final class ClientWarmup {
         idleTicks = 0;
         shapesDone = false;
         layersDone = false;
+        ClientScriptWarmup.invalidate();
     }
 
     static void tick(Minecraft minecraft) {
         if (!ENABLED) return;
         ClientLevel current = minecraft.level;
-        if (level.get() != current) {
+        if (joinedWorld != (current != null) || level.get() != current) {
+            joinedWorld = current != null;
             level = new WeakReference<>(current);
             reload();
         }
@@ -44,10 +48,10 @@ final class ClientWarmup {
             idleTicks = 0;
             return;
         }
-        if (layersDone || idleTicks++ < WAIT_TICKS) return;
-        if (!engineScheduled) {
-            engineScheduled = true;
-            CompletableFuture.runAsync(ClientWarmup::engine).exceptionally(error -> {
+        if (idleTicks < SCRIPT_WAIT_TICKS) idleTicks++;
+        if (idleTicks < WAIT_TICKS) return;
+        if (engineWarmup == null) {
+            engineWarmup = CompletableFuture.runAsync(ClientWarmup::engine).exceptionally(error -> {
                 Constants.LOG.debug("Oriel could not prewarm the page engine", error);
                 return null;
             });
@@ -55,9 +59,10 @@ final class ClientWarmup {
         if (!shapesDone) {
             SdfRenderState.available();
             shapesDone = true;
-        } else {
+        } else if (!layersDone) {
             layersDone = Layers.warmNext();
         }
+        if (idleTicks >= SCRIPT_WAIT_TICKS && engineWarmup.isDone()) ClientScriptWarmup.tick();
     }
 
     private static void engine() {

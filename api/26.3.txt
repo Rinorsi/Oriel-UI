@@ -154,6 +154,7 @@ dev.oriel.mod.client.OrielScreens [public, static] void <M>registerContainer(jav
 dev.oriel.mod.client.OrielScreens [public, static] void <M>registerContainer(net.minecraft.world.inventory.MenuType<M>,java.lang.String) throws= varargs=false
 dev.oriel.mod.client.OrielScreens [public, static] void <M>registerContainer(net.minecraft.world.inventory.MenuType<M>,java.lang.String,java.util.function.@org.jspecify.annotations.Nullable Function<? super M,? extends com.google.gson.JsonObject>) throws= varargs=false
 dev.oriel.mod.client.OrielScreens [public, static] void onPageLoad(java.lang.String,java.util.function.Consumer<dev.oriel.mod.client.DocumentDriver>) throws= varargs=false
+dev.oriel.mod.client.OrielScreens [public, static] void precompilePage(java.lang.String,java.lang.String...) throws= varargs=true
 dev.oriel.mod.client.OrielScreens.ContainerBinding RECORD [public, static, final] typeparams=M extends=java.lang.Record implements=
 dev.oriel.mod.client.OrielScreens.ContainerBinding [public, final] boolean equals(java.lang.Object) throws= varargs=false
 dev.oriel.mod.client.OrielScreens.ContainerBinding [public, final] int hashCode() throws= varargs=false

@@ -19,6 +19,7 @@ kit 新增 `dev.oriel.kit.bind.ViewModel` / `Bindings.attach(Document, ViewModel
 | OrielScreens.open(String url) | OrielScreen，资源页 |
 | OrielScreens.open(String url, JsonElement data) | 资源页+初始数据 |
 | OrielScreens.openInline(String html, JsonElement data) | 内联页；外部资源仍要可解析 |
+| OrielScreens.precompilePage(String pageUrl, String... extraScripts) | 注册资源页的静态 `<script src>` 和附加脚本，进世界后空闲时预编译 |
 | OrielScreens.onPageLoad(String url, Consumer<DocumentDriver> hook) | 每次打开/导航/重载在脚本前调用；服务端页也会触发 |
 | OrielScreens.pages(String url) | 当前显示该 URL 的 driver 列表 |
 | registerContainer(MenuType 或 Supplier, String url) | 注册菜单屏幕，客户端初始化、加载完成前 |
@@ -37,6 +38,24 @@ screen.driver().onMessage("preview", value -> {
 ```
 
 用 onPageLoad 填充敏感本地数据前检查 driver.serverSession()，避免把数据传给服务器控制的页。页面/脚本可被资源包覆盖，不把机密放进去。
+
+在客户端线程注册预编译。`pageUrl` 为完整资源 ID，额外脚本可用相对该页的路径或完整资源 ID。NeoForge 的客户端设置可通过 `enqueueWork` 在客户端线程注册。
+
+```java
+OrielScreens.precompilePage("cadeditor:ui/index.html", "js/details.js");
+```
+
+基础预热完成且进世界后连续空闲 60 tick 时，Oriel 分步读取资源快照，在单个低优先级线程编译。它不打开页面或执行脚本。含反引号的脚本、超过 1 MiB 的资源和堆压力下的任务会跳过，缓存容量仍受限。资源重载、退出世界和开发源文件变更会使旧预编译失效。若要诊断，启用 `-Doriel.pageOpenTiming=true` 后查看 `rhino-precompile` 与 `rhino-cache-hit`。
+
+页面可用已有 DOM 接口按需同步执行**页面作者指定的静态脚本**。下面的路径相对页面 URL 解析，与上面的预编译注册匹配。
+
+```js
+const script = document.createElement('script');
+script.setAttribute('src', 'js/details.js');
+document.head.appendChild(script);
+```
+
+插入时走普通脚本的宿主资源读取和沙箱预算。首次需要时插入一次即可，创建另一个脚本元素会再次执行该资源。开发源脚本在读取后也进入文件监视，保存会按常规规则重载页面。资源读取权限沿用宿主限制，服务器页面不能读取客户端注册的文件夹。
 
 ## DocumentDriver
 

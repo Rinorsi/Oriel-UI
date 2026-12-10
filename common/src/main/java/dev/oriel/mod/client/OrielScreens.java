@@ -1,6 +1,7 @@
 package dev.oriel.mod.client;
 
 import dev.oriel.mod.internal.client.McClient;
+import dev.oriel.mod.internal.client.ClientScriptWarmup;
 
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
@@ -79,6 +80,15 @@ public final class OrielScreens {
     /** Opens inline HTML (with inline {@code <style>} and {@code <script>}); absolute URLs still load resources. */
     public static OrielScreen openInline(String html, @Nullable JsonElement data) {
         return show(new OrielScreen("", html, -1), data == null ? null : data.toString());
+    }
+
+    /**
+     * Registers a local resource page for idle script precompilation. Call on the client thread during setup.
+     * External script tags and any {@code extraScripts} (relative to the page or absolute resource IDs) are eligible.
+     * The page and scripts are read as resources and no script runs until the page loads it.
+     */
+    public static void precompilePage(String pageUrl, String... extraScripts) {
+        ClientScriptWarmup.register(pageUrl, extraScripts);
     }
 
     /**

@@ -4,10 +4,13 @@ import dev.oriel.engine.Limits;
 import dev.oriel.engine.dom.Document;
 import dev.oriel.engine.testing.TestHost;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.AfterEach;
 
 import java.lang.ref.Reference;
 import java.lang.ref.WeakReference;
 import java.util.Map;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.Executors;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
@@ -22,6 +25,80 @@ class ScriptCacheTest {
                 const parts = tag`hello`;
             </script>
             """;
+
+    @AfterEach
+    void discardPrecompiledScripts() {
+        RhinoPrecompiler.invalidate();
+    }
+
+    @Test
+    void precompiledStaticAndLazyScriptsHitOnFirstOpen() throws ReflectiveOperationException {
+        String page = "test:precompiled/index.html";
+        String initial = "var history = ['main'];";
+        String lazy = "history.push('details');";
+        try (var worker = Executors.newSingleThreadExecutor()) {
+            var staticWork = RhinoPrecompiler.prepare(page, "test:precompiled/main.js", initial);
+            var lazyWork = RhinoPrecompiler.prepare(page, "test:precompiled/details.js", lazy);
+            CompletableFuture.supplyAsync(staticWork, worker).join().run();
+            // This cannot execute on the worker: the global declared by main.js does not exist yet.
+            CompletableFuture.supplyAsync(lazyWork, worker).join().run();
+        }
+        closeAfterLoad("test:other.html", "<script>void 0;</script>");
+        var entries = Map.copyOf(cache());
+        var host = new TestHost().resource("test:precompiled/main.js", initial).resource("test:precompiled/details.js", lazy);
+        var document = Document.parse(host, page, "<script src='main.js'></script>");
+        try {
+            assertEquals("[\"main\"]", document.scripts().evaluateToJson("history", "test:inspect.js"));
+            document.scripts().evaluateToJson("""
+                    const script = document.createElement('script');
+                    script.setAttribute('src', './details.js');
+                    document.head.appendChild(script);
+                    """, "test:inspect.js");
+            assertEquals("[\"main\",\"details\"]", document.scripts().evaluateToJson("history", "test:inspect.js"));
+            assertEquals(2, cache().size());
+            cache().forEach((key, value) -> assertSame(entries.get(key), value, "execution must reuse the precompiled cache entry"));
+        } finally {
+            document.close();
+        }
+    }
+
+    @Test
+    void invalidationRejectsOutstandingPrecompilationAndCompilesNewSource() throws ReflectiveOperationException {
+        String page = "test:edited.html";
+        String name = "test:edited.js";
+        var stale = RhinoPrecompiler.prepare(page, name, "var version = 1;").get();
+        RhinoPrecompiler.invalidate();
+        var before = Map.copyOf(cache());
+        stale.run();
+        assertEquals(before, cache());
+        var document = Document.parse(new TestHost().resource(name, "var version = 2;"), page, "<script src='edited.js'></script>");
+        try {
+            assertEquals("2", document.scripts().evaluateToJson("version", "test:inspect.js"));
+        } finally {
+            document.close();
+        }
+    }
+
+    @Test
+    void backticksStayIneligibleForBackgroundCompilation() {
+        assertNull(RhinoPrecompiler.prepare("test:literal.html", "test:literal.js", "tag`test`"));
+    }
+
+    @Test
+    void precompiledResultsYieldAtTheHeapWatermark() throws ReflectiveOperationException {
+        String page = "test:pressure.html";
+        String name = "test:pressure.js";
+        var write = RhinoPrecompiler.prepare(page, name, "void 0;").get();
+        var limits = Limits.current();
+        try {
+            Limits.setCurrent(limits.with("heapLimitPercent", 1));
+            write.run();
+            assertTrue(cache().isEmpty(), "publication drops the result under pressure");
+            assertNull(RhinoPrecompiler.prepare(page, name, "void 0;"));
+        } finally {
+            Limits.setCurrent(limits);
+        }
+    }
 
     @Test
     void taggedTemplateCallSitesBelongToEachDocument() {
@@ -77,6 +154,7 @@ class ScriptCacheTest {
         closeAfterLoad("test:cached.html", "<script>void 0;</script>");
         assertEquals(1, cache().size());
         assertTrue((int) cacheField("cachedChars") > 0);
+        var compiledBeforePressure = RhinoPrecompiler.prepare("test:idle.html", "test:idle.js", "void 1;").get();
 
         var constrained = new TestHost().recordErrors().load("");
         try {
@@ -88,6 +166,8 @@ class ScriptCacheTest {
             assertTrue(cache().isEmpty());
             assertEquals(0, cacheField("cachedChars"));
             assertNull(cacheField("cachedPage"));
+            compiledBeforePressure.run();
+            assertTrue(cache().isEmpty(), "outstanding work must not repopulate the cache after a heap stop");
         } finally {
             constrained.doc.close();
         }
