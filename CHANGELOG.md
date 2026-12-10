@@ -3,8 +3,10 @@
 ## 0.17.0 slim / 0.17.1 full (unreleased)
 
 - Use serializable server command arguments on Minecraft 26.4. Respect the native item tooltip split-lines option, including long titles, multiline descriptions and tooltips with additional page text.
+- Let NeoForge 26.4 mods modify or cancel Oriel item tooltips through `GatherComponents` before tooltip layout.
 - Let offline preview select the Minecraft assets version. Keep 26.3 as the default snapshot profile.
 - Warm up the page engine and GUI pipelines after joining a world. Reuse bounded, scope-free compiled scripts when their source and origin match, while still running them in a fresh scope per page.
+- Keep tagged template call sites local to their document, retain the current page's compile cache during warmup, and clear that cache when the script heap limit is reached.
 
 ## 0.16.0 slim / 0.16.1 full (2026-12-09)
 

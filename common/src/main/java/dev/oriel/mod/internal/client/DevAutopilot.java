@@ -113,6 +113,18 @@ public final class DevAutopilot {
     private static int checks, failures, skipped;
     private static int smokePageErrors;
 
+    //? if >=26.4 {
+    /*private static Runnable itemTooltipPlatformCheck = () -> {};
+
+    public static void installItemTooltipPlatformCheck(Runnable check) {
+        itemTooltipPlatformCheck = check;
+    }
+
+    public static void checkItemTooltip(boolean condition, String pass, String failure) {
+        check(condition, pass, failure);
+    }
+    *///?}
+
     private DevAutopilot() {}
 
     /** Client tick hook; the loaders call this every client tick when {@link #ENABLED}. */
@@ -327,6 +339,7 @@ public final class DevAutopilot {
                 var unwrapped = dev.oriel.mod.internal.client.replaced.ItemTooltips.layout(mc, lines, item);
                 check(unwrapped.titleLines() == 1 && unwrapped.lines().size() == lines.size(), "item split_lines=false is respected",
                         "item tooltip ignored split_lines=false");
+                itemTooltipPlatformCheck.run();
             });
             return;
         }

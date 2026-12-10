@@ -35,7 +35,7 @@ jar 命名为 `oriel-<加载器>-<MC 版本>-<版本>.jar`，例如瘦包 `oriel
 
 ## 26.4 的差异
 
-- 服务端 `/oriel open` 的占位命令采用原版可序列化参数，旧版仍用 Brigadier 参数。26.4 的 `<item tooltip>` 使用原版提示布局，按物品的 `tooltip_display.split_lines` 折行，保留标题间距、物品图片与附加文案。
+- 服务端 `/oriel open` 的占位命令采用原版可序列化参数，旧版仍用 Brigadier 参数。26.4 的 `<item tooltip>` 按物品的 `tooltip_display.split_lines` 折行，保留标题间距、物品图片与附加文案。NeoForge 在排版前触发 `RenderTooltipEvent.GatherComponents`，允许模组修改组件或取消提示。
 
 - GUI 提取器提供鼠标坐标和帧时间。GUI 元素提交使用 `GuiPipeline`，自定义管线按渲染子通道编译。离屏组按各自目标的尺寸设置投影和裁剪。
 - 画布和本地图片由纹理提供者注册。资源重载时重新读取文件夹图片和页面，重新检查着色器。

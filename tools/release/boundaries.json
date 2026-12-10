@@ -1,6 +1,7 @@
 {
   "development": [
     "^dev/oriel/mod/internal/client/(DevAutopilot|DevTour|DevPointer|DevReload|DevAgent|DevInspector|TourCursor|TourPointer|CursorArt)(\\$.*)?\\.class$",
+    "^dev/oriel/neoforge/client/DevItemTooltipFixtures(\\$.*)?\\.class$",
     "^dev/oriel/engine/inspect/",
     "^dev/oriel/engine/script/InspectorBindings(\\$.*)?\\.class$",
     "^assets/oriel/oriel/dev/"

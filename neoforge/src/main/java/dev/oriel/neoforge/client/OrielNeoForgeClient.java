@@ -59,12 +59,7 @@ public final class OrielNeoForgeClient {
                 payload -> ClientPacketDistributor.sendToServer(payload));
         // <item tooltip>: pass the stack on to NeoForge's tooltip events, as vanilla's item tooltips do.
         //? if >=26.4 {
-        /*ItemTooltips.install((g, font, lines, stack, x, y) -> {
-            var layout = ItemTooltips.layout(Minecraft.getInstance(), lines, stack);
-            g.setTooltipForNextFrame(font, layout.lines(), stack.getTooltipImage(), stack,
-                    net.minecraft.client.gui.screens.inventory.tooltip.DefaultTooltipPositioner.INSTANCE, x, y, false,
-                    stack.get(DataComponents.TOOLTIP_STYLE), layout.titleLines());
-        });
+        /*ItemTooltips.install(NeoForgeItemTooltips::set);
         *///?} else if >=26.3 {
         ItemTooltips.install((g, font, lines, stack, x, y) -> g.setTooltipForNextFrame(font, lines, stack.getTooltipImage(),
                 stack, x, y, stack.get(DataComponents.TOOLTIP_STYLE), true));
@@ -129,6 +124,9 @@ public final class OrielNeoForgeClient {
         });
         NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post e) -> OrielClient.tick());
         if (DevFlags.AUTOPILOT) {
+            //? if >=26.4 {
+            /*DevAutopilot.installItemTooltipPlatformCheck(DevItemTooltipFixtures::run);
+            *///?}
             NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post e) -> DevAutopilot.tick(Minecraft.getInstance()));
             NeoForge.EVENT_BUS.addListener((ScreenEvent.Init.Pre e) -> DevPointer.beforeScreenChange());
             NeoForge.EVENT_BUS.addListener((ScreenEvent.Closing e) -> DevPointer.beforeScreenChange());
